@@ -60,6 +60,16 @@ class Product extends Model
         return $this->hasOne(FairPrice::class);
     }
 
+    public function images()
+    {
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class)->latest();
+    }
+
     public function wishlists()
     {
         return $this->hasMany(Wishlist::class);

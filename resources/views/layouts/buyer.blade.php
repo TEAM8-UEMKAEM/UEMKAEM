@@ -121,79 +121,18 @@
     </script>
 </head>
 <body class="bg-surface font-body-md text-on-surface antialiased">
-    @php
-        $headerWishlistCount = auth()->check()
-            ? \App\Models\Wishlist::where('user_id', auth()->id())->count()
-            : 0;
-    @endphp
+    @unless(View::hasSection('hide_navbar'))
+        {{-- Navbar terpadu --}}
+        @include('partials.navbar')
+    @endunless
 
-    {{-- Stitch Fixed Top Header --}}
-    <header class="fixed top-0 left-0 w-full z-50 bg-surface/90 backdrop-blur-xl shadow-[0_1px_8px_rgba(0,0,0,0.04)]">
-        <div class="h-20 max-w-7xl mx-auto px-margin flex items-center justify-between gap-gutter">
-            <a href="{{ route('home') }}" class="flex items-center gap-space-md shrink-0">
-                <div class="flex flex-col">
-                    <span class="font-headline-sm text-headline-sm tracking-tight text-primary leading-tight">UEMKAEM</span>
-                    <span class="font-label-sm text-label-sm tracking-widest uppercase text-on-surface-variant">Kriya Nusantara</span>
-                </div>
-            </a>
-
-            <div class="flex-1 max-w-xs xl:max-w-sm hidden md:block">
-                <form method="GET" action="{{ route('products.index') }}" class="relative flex items-center w-full">
-                    <span class="material-symbols-outlined absolute left-3.5 text-outline pointer-events-none text-[20px]">search</span>
-                    <input
-                        name="q"
-                        value="{{ request('q') }}"
-                        class="w-full pl-10 pr-12 py-2 bg-surface-container rounded-full font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:bg-surface-container-lowest transition-colors"
-                        placeholder="Cari tenun, tembikar, batik..."
-                        type="text"
-                    >
-                    <span class="absolute right-3 px-1.5 py-0.5 rounded bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm tracking-wide">⌘K</span>
-                </form>
-            </div>
-
-            <nav class="hidden lg:flex items-center gap-space-lg">
-                <a class="font-label-md text-label-md {{ request()->routeIs('home') ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-on-surface' }} transition-colors" href="{{ route('home') }}">Beranda</a>
-                <a class="font-label-md text-label-md {{ request()->routeIs('products.*', 'buyer.products.*') ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-on-surface' }} transition-colors" href="{{ route('products.index') }}">Jelajahi Produk</a>
-                <a class="font-label-md text-label-md {{ request()->routeIs('categories.*') ? 'text-primary font-bold' : 'text-on-surface-variant hover:text-on-surface' }} transition-colors" href="{{ route('categories.index') }}">Kategori Kriya</a>
-                <a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="{{ route('categories.index') }}">Cerita Artisan</a>
-                <a class="font-label-md text-label-md text-on-surface-variant hover:text-on-surface transition-colors" href="{{ route('home') }}#dampak">Fair-Trade Impact</a>
-            </nav>
-
-            <div class="flex items-center gap-space-md shrink-0">
-                <a
-                    href="{{ route('wishlist.index') }}"
-                    dusk="nav-wishlist"
-                    title="Wishlist Saya"
-                    class="relative w-11 h-11 rounded-full flex items-center justify-center bg-surface-container-low text-secondary hover:bg-surface-container transition-colors"
-                >
-                    <span class="material-symbols-outlined text-[22px]">favorite</span>
-                    <span class="absolute top-1 right-1 w-4 h-4 rounded-full bg-secondary text-on-secondary font-label-sm text-[10px] leading-none flex items-center justify-center font-bold">
-                        {{ $headerWishlistCount }}
-                    </span>
-                </a>
-
-                <a
-                    href="{{ route('account') }}"
-                    title="Akun Pembeli"
-                    class="flex items-center gap-space-sm pl-space-xs"
-                >
-                    <div class="w-9 h-9 rounded-full bg-primary text-on-primary flex items-center justify-center font-label-md font-bold">
-                        {{ auth()->check() ? strtoupper(substr(auth()->user()->name, 0, 1)) : 'U' }}
-                    </div>
-                    <span class="hidden sm:inline font-label-md text-label-md text-on-surface font-semibold">
-                        {{ auth()->check() ? auth()->user()->name : 'Tamu' }}
-                    </span>
-                </a>
-            </div>
-        </div>
-    </header>
-
-    <main class="w-full pt-20 bg-surface min-h-screen">
+    <main class="w-full bg-surface min-h-screen">
         @yield('content')
     </main>
 
-    {{-- Stitch Footer --}}
-    <footer class="w-full bg-surface-container-low mt-space-xl shadow-[0_-1px_8px_rgba(0,0,0,0.02)]">
+    @unless(View::hasSection('hide_footer'))
+        {{-- Stitch Footer --}}
+        <footer class="w-full bg-surface-container-low mt-space-xl shadow-[0_-1px_8px_rgba(0,0,0,0.02)]">
         <div class="max-w-7xl mx-auto px-margin pt-space-xl pb-space-lg">
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-space-xl mb-space-xl">
                 <div class="lg:col-span-2 flex flex-col gap-space-md">
@@ -250,5 +189,6 @@
             </div>
         </div>
     </footer>
+    @endunless
 </body>
 </html>

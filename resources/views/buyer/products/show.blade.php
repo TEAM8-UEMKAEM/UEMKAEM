@@ -23,9 +23,50 @@
         $logisticPercent = max(0, 100 - $ftPercent);
         $isSaved = (bool) ($inWishlist ?? false);
 
-        $mainImage = !empty($product->image)
-            ? $product->image
-            : 'https://lh3.googleusercontent.com/aida-public/AB6AXuB1zJp6TajXNbAFHITBLmeGNleFMfBgHnC2T52UQNDkuH9v3Ducxov5G_P9rJymF2H32ziQLXfcXZ5pxaZ2LZwjdvNQGwThoTQnSNDsa6AOoIrxXUR-foRX9uPgo7yIwAfotsGVZwX5C2R0NWKNOy_ef8Oj9llR4hnpC2P4xYmYBgz8s8GrOfqqs_FmvWn6R_bMX5qSJulL_O9_Zciwu4AyFnkK2qqe_rPLjrH2DA';
+        $galleryImages = [];
+
+        if ($product->relationLoaded('images') && $product->images->isNotEmpty()) {
+            foreach ($product->images as $idx => $imgRecord) {
+                $src = $imgRecord->path ?? $imgRecord->url ?? $imgRecord->image ?? null;
+                if (!empty($src) && !in_array($src, array_column($galleryImages, 'src'), true)) {
+                    $label = !empty($imgRecord->label) ? $imgRecord->label : ('Foto ' . ($idx + 1));
+                    $alt = !empty($imgRecord->alt) ? $imgRecord->alt : ($product->name . ' - ' . $label);
+                    $galleryImages[] = [
+                        'src' => $src,
+                        'alt' => $alt,
+                        'label' => $label,
+                    ];
+                }
+            }
+        }
+
+        if (empty($galleryImages) && !empty($product->image)) {
+            $galleryImages[] = [
+                'src' => $product->image,
+                'alt' => $product->name,
+                'label' => 'Tampilan Utama',
+            ];
+        }
+
+        if (empty($galleryImages)) {
+            $svgTitle = htmlspecialchars($product->name, ENT_XML1, 'UTF-8');
+            $svgRegion = htmlspecialchars($regionName, ENT_XML1, 'UTF-8');
+            $placeholderSvg = '<svg xmlns="http://www.w3.org/2000/svg" width="800" height="600" viewBox="0 0 800 600">'
+                . '<rect width="800" height="600" fill="#f1eee7"/>'
+                . '<rect x="36" y="36" width="728" height="528" rx="20" fill="none" stroke="#134e48" stroke-opacity="0.2" stroke-width="2"/>'
+                . '<text x="400" y="270" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="700" fill="#134e48">' . $svgRegion . '</text>'
+                . '<text x="400" y="318" text-anchor="middle" font-family="sans-serif" font-size="28" font-weight="700" fill="#1c1c18">' . $svgTitle . '</text>'
+                . '</svg>';
+            $galleryImages[] = [
+                'src' => 'data:image/svg+xml;charset=UTF-8,' . rawurlencode($placeholderSvg),
+                'alt' => $product->name,
+                'label' => $product->name,
+            ];
+        }
+
+        $mainImage = $galleryImages[0]['src'];
+        $mainImageAlt = $galleryImages[0]['alt'];
+        $artisanInitial = strtoupper(mb_substr($artisanName, 0, 1));
     @endphp
 
     <div class="flex flex-col w-full">
@@ -51,11 +92,12 @@
                         <img
                             id="featured-image"
                             src="{{ $mainImage }}"
-                            alt="{{ $product->name }}"
-                            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                            alt="{{ $mainImageAlt }}"
+                            class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105 cursor-zoom-in"
+                            onclick="openImageZoom()"
                         >
                         {{-- Floating Feature Badges --}}
-                        <div class="absolute top-4 left-4 flex flex-wrap gap-space-xs">
+                        <div class="absolute top-4 left-4 flex flex-wrap gap-space-xs pointer-events-none">
                             <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary/90 backdrop-blur-md text-on-primary font-label-sm text-label-sm shadow-sm">
                                 <span class="material-symbols-outlined text-[15px] text-tertiary-fixed">eco</span>
                                 100% Pewarna Alami
@@ -66,30 +108,41 @@
                             </span>
                         </div>
                         {{-- Zoom Micro-action Button --}}
-                        <button aria-label="Perbesar gambar" class="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface hover:text-primary flex items-center justify-center shadow-md transition-colors" type="button">
+                        <button
+                            id="zoom-image-btn"
+                            dusk="zoom-image-btn"
+                            aria-label="Perbesar gambar"
+                            onclick="openImageZoom()"
+                            class="absolute bottom-4 right-4 w-10 h-10 rounded-full bg-surface-container-lowest/90 backdrop-blur-md text-on-surface hover:text-primary flex items-center justify-center shadow-md transition-colors"
+                            type="button"
+                        >
                             <span class="material-symbols-outlined text-[20px]">zoom_in</span>
                         </button>
                     </div>
 
-                    {{-- Thumbnail Switcher Row --}}
-                    <div class="grid grid-cols-4 gap-space-sm" id="thumb-container">
-                        <button class="thumb-btn active relative aspect-square rounded-lg overflow-hidden bg-surface-container transition-all ring-2 ring-primary" onclick="switchThumb(0)" type="button">
-                            <img class="w-full h-full object-cover" alt="Detail Tenun" src="https://lh3.googleusercontent.com/aida-public/AB6AXuBa7g4lqWn9D9Qx1dotOjodlOSAwSK3cKOkTUdcgDKJjfBe0MMDNBV9d7mIjg7N-Mhv3snzZVfpEFFgRaaDaIa9ZTbiOHUTLIakIKvMCRrUtxVVb9BBCpcrxgXWsPnAdhW5Rkqwjz1dC0_5RErPmEB9sOPVp02XCzFgFYyOVQ3pOZDLNLo5CZXqxDXRrmtWVyVlpxLULbAYHzefJFi8hOipP2w2I0HYmBLGNllrkA">
-                            <span class="absolute inset-x-0 bottom-0 bg-primary/80 text-on-primary font-label-sm text-[10px] py-0.5 text-center truncate px-1">Detail Karya</span>
-                        </button>
-                        <button class="thumb-btn relative aspect-square rounded-lg overflow-hidden bg-surface-container opacity-70 hover:opacity-100 transition-all" onclick="switchThumb(1)" type="button">
-                            <img class="w-full h-full object-cover" alt="Pewarna Alami" src="https://lh3.googleusercontent.com/aida-public/AB6AXuCMrrKXVIqJA9-RahPzT6_AG2bBvNDJtSLSLNMkBxFL0wvncK0_xKE0QWQImUO7WFsQQuqj8jQfQSQeOhqDQE-eHnSzCZd5GyseBzaP9wT8B6U6yWeVx_CFGLfdHt6AdQCOfXKTJA-Chy1Ye_bvZ5MHN35Yeg6yTXJSAaaA7hhdCNJCHNrQBj0Wba_FczsfzwlJ4_PBxaYr-4T3diVhpU8aGRmSxM6Osl67298SKg">
-                            <span class="absolute inset-x-0 bottom-0 bg-primary/80 text-on-primary font-label-sm text-[10px] py-0.5 text-center truncate px-1">Pewarna Alami</span>
-                        </button>
-                        <button class="thumb-btn relative aspect-square rounded-lg overflow-hidden bg-surface-container opacity-70 hover:opacity-100 transition-all" onclick="switchThumb(2)" type="button">
-                            <img class="w-full h-full object-cover" alt="Serat Benang" src="https://lh3.googleusercontent.com/aida-public/AB6AXuC15uMUHeBg8Sx6vwMPGSsxjGfwG-2-Mb9uNbp2DUMBufZF8k_kBAw0XWKK-bVd6dkmEr3NfS8k49k5HF6iwkURsejAH_pt_LOGYU0I26YMdJOTsO_Izsw1Ciyhj5bFcifjaaxIotGQrylic5ehiFNlMQVNwqxfC8l2d0xOHhBHQt3Mmx3YOnnlPx9F2ZnO4lzL2Xr7Sevj0q2zTpw9FvmnM7ePV0dyx3Erqp3-qg">
-                            <span class="absolute inset-x-0 bottom-0 bg-primary/80 text-on-primary font-label-sm text-[10px] py-0.5 text-center truncate px-1">Material Asli</span>
-                        </button>
-                        <button class="thumb-btn relative aspect-square rounded-lg overflow-hidden bg-surface-container opacity-70 hover:opacity-100 transition-all" onclick="switchThumb(3)" type="button">
-                            <img class="w-full h-full object-cover" alt="Proses Kriya" src="https://lh3.googleusercontent.com/aida-public/AB6AXuDT26_J2cbyhXooBi4Lpxpf9WmfQMk1U6Gs0Pb9OMkeD5RsiZ0nqXiGEphieDvA3SfzPHAv2tw3OxWsst4wP-QzhSRZ0z4c3e0mbZ8ExxaRkY2eLxSsQvAXjj0DbRG8oipwRimD5IE-atKd82mLaXVcaBNHZdHn8UPupcxhnm5Ro1T-V77HcHvBK8GG1P_c7uXRxlK6GKq5XKddSt-Y4wf0B-GXYhwkVyuLMDtDKg">
-                            <span class="absolute inset-x-0 bottom-0 bg-primary/80 text-on-primary font-label-sm text-[10px] py-0.5 text-center truncate px-1">Proses Kriya</span>
-                        </button>
-                    </div>
+                    {{-- Thumbnail Switcher Row (dinamis dari DB; sembunyikan jika <= 1 gambar) --}}
+                    @if (count($galleryImages) > 1)
+                        <div class="grid grid-cols-4 gap-space-sm" id="thumb-container" dusk="thumb-container">
+                            @foreach ($galleryImages as $thumbIndex => $thumb)
+                                <button
+                                    dusk="thumb-btn-{{ $thumbIndex }}"
+                                    class="thumb-btn {{ $thumbIndex === 0 ? 'active ring-2 ring-primary opacity-100' : 'opacity-70 hover:opacity-100' }} relative aspect-square rounded-lg overflow-hidden bg-surface-container transition-all"
+                                    data-src="{{ $thumb['src'] }}"
+                                    data-alt="{{ $thumb['alt'] }}"
+                                    aria-pressed="{{ $thumbIndex === 0 ? 'true' : 'false' }}"
+                                    onclick="switchThumb({{ $thumbIndex }})"
+                                    type="button"
+                                >
+                                    <img class="w-full h-full object-cover" alt="{{ $thumb['alt'] }}" src="{{ $thumb['src'] }}">
+                                    @if (!empty($thumb['label']))
+                                        <span class="absolute inset-x-0 bottom-0 bg-primary/85 text-on-primary font-label-sm text-[10px] py-0.5 text-center truncate px-1">
+                                            {{ $thumb['label'] }}
+                                        </span>
+                                    @endif
+                                </button>
+                            @endforeach
+                        </div>
+                    @endif
 
                     {{-- Geographic Provenance Chip --}}
                     <div class="p-space-md rounded-xl bg-surface-container-low flex items-center justify-between gap-space-sm">
@@ -256,11 +309,20 @@
 
                     {{-- Artisan Story Card (Blok Pengrajin) --}}
                     <div dusk="artisan-section" class="rounded-xl bg-surface-container-lowest p-space-md shadow-sm flex items-start gap-space-md">
-                        <img
-                            class="w-14 h-14 rounded-full object-cover shrink-0 shadow-sm"
-                            alt="{{ $artisanName }}"
-                            src="https://lh3.googleusercontent.com/aida-public/AB6AXuDXImsG44kiBVA241byoBpMEG-tkW2-r2MaMIyDqLpRBVljLv0grOuCLmbMol5dA--2xLfa0U9e8pRHYg1wR9xvZ1tF3xFX-fP9m5-ueERq7p6-BuqEMuCrAUrRi92hpduWlaaBFOajXcIJTQwMe5uY8tBhIkmV8YvqNIyFz6Sl3jxJUQ40xxPHZcZgl-lJ7hAu3iCjImepMyrz1sgNN8z3XTb90MxTZwXF7OZA7w"
-                        >
+                        @if (!empty($artisan?->photo))
+                            <img
+                                class="w-14 h-14 rounded-full object-cover shrink-0 shadow-sm"
+                                alt="{{ $artisanName }}"
+                                src="{{ $artisan->photo }}"
+                            >
+                        @else
+                            <div
+                                aria-hidden="true"
+                                class="w-14 h-14 rounded-full bg-primary-container text-on-primary shrink-0 shadow-sm flex items-center justify-center font-headline-md text-headline-md font-bold"
+                            >
+                                {{ $artisanInitial }}
+                            </div>
+                        @endif
                         <div class="flex flex-col gap-1 flex-1">
                             <div class="flex flex-wrap items-center justify-between gap-2">
                                 <div class="flex items-center gap-2 flex-wrap">
@@ -381,6 +443,35 @@
         </div>
     </div>
 
+    {{-- Image Zoom Lightbox Modal --}}
+    <div
+        id="image-zoom-modal"
+        dusk="image-zoom-modal"
+        class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Pratinjau gambar produk diperbesar"
+        onclick="if (event.target === this) closeImageZoom()"
+    >
+        <div class="relative max-w-4xl w-full flex flex-col items-center">
+            <button
+                type="button"
+                aria-label="Tutup pratinjau gambar"
+                onclick="closeImageZoom()"
+                class="absolute -top-12 right-0 w-10 h-10 rounded-full bg-surface-container-lowest/90 text-on-surface hover:text-primary flex items-center justify-center shadow-md transition-colors"
+            >
+                <span class="material-symbols-outlined text-[22px]">close</span>
+            </button>
+            <img
+                id="zoom-modal-image"
+                src=""
+                alt=""
+                class="max-h-[82vh] w-auto max-w-full rounded-xl shadow-2xl object-contain bg-surface-container-lowest"
+            >
+            <p id="zoom-modal-caption" class="mt-3 text-center font-label-md text-label-md text-white/90"></p>
+        </div>
+    </div>
+
     <script>
         let currentQuantity = 1;
         const maxQuantity = {{ max(1, (int) ($product->stock ?? 10)) }};
@@ -395,16 +486,65 @@
 
         function switchThumb(index) {
             const btns = document.querySelectorAll('.thumb-btn');
+            const featuredImg = document.getElementById('featured-image');
+            const selectedBtn = btns[index];
+
+            if (!selectedBtn) return;
+
+            if (featuredImg) {
+                const nextSrc = selectedBtn.dataset.src || selectedBtn.querySelector('img')?.getAttribute('src');
+                const nextAlt = selectedBtn.dataset.alt || selectedBtn.querySelector('img')?.getAttribute('alt') || featuredImg.alt;
+                if (nextSrc) {
+                    featuredImg.src = nextSrc;
+                    featuredImg.alt = nextAlt;
+                }
+            }
+
             btns.forEach((btn, idx) => {
                 if (idx === index) {
-                    btn.classList.add('ring-2', 'ring-primary', 'opacity-100');
+                    btn.classList.add('active', 'ring-2', 'ring-primary', 'opacity-100');
                     btn.classList.remove('opacity-70');
+                    btn.setAttribute('aria-pressed', 'true');
                 } else {
-                    btn.classList.remove('ring-2', 'ring-primary', 'opacity-100');
+                    btn.classList.remove('active', 'ring-2', 'ring-primary', 'opacity-100');
                     btn.classList.add('opacity-70');
+                    btn.setAttribute('aria-pressed', 'false');
                 }
             });
         }
+
+        function openImageZoom() {
+            const featuredImg = document.getElementById('featured-image');
+            const modal = document.getElementById('image-zoom-modal');
+            const modalImg = document.getElementById('zoom-modal-image');
+            const modalCaption = document.getElementById('zoom-modal-caption');
+
+            if (!featuredImg || !modal || !modalImg) return;
+
+            modalImg.src = featuredImg.currentSrc || featuredImg.src;
+            modalImg.alt = featuredImg.alt || '';
+            if (modalCaption) {
+                modalCaption.textContent = featuredImg.alt || '';
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeImageZoom() {
+            const modal = document.getElementById('image-zoom-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        document.addEventListener('keydown', function (event) {
+            if (event.key === 'Escape') {
+                closeImageZoom();
+            }
+        });
 
         function triggerAddToCart(event) {
             const btn = event.currentTarget;
