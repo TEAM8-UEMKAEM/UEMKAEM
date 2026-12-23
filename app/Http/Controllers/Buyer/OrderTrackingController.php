@@ -305,6 +305,11 @@ class OrderTrackingController extends Controller
                 ->where('id', $orderRow->id)
                 ->update($updatePayload);
 
+            // PBI #40 — Hitung otomatis bagi hasil artisan saat pembeli mengonfirmasi pesanan selesai.
+            if ($completedOrder = \App\Models\Order::find($orderRow->id)) {
+                app(\App\Services\RevenueShareService::class)->calculateForOrder($completedOrder);
+            }
+
             $this->recordStatusHistory(
                 orderId: (int) $orderRow->id,
                 fromStatus: $currentStatus,

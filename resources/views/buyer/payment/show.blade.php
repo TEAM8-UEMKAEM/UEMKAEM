@@ -47,6 +47,11 @@
                 @else
                     <div style="background: #f8f9fa; padding: 15px; border-radius: 6px; text-align: center;">
                         <p class="muted" style="margin: 0;">Pesanan Anda sedang diproses atau sudah lunas. Tidak perlu upload bukti lagi.</p>
+                        @if (in_array($order->status, [\App\Enums\OrderStatus::DELIVERED, \App\Enums\OrderStatus::COMPLETED, \App\Enums\OrderStatus::DISPUTED, \App\Enums\OrderStatus::PARTIALLY_REFUNDED, \App\Enums\OrderStatus::REFUNDED], true))
+                            <a href="{{ route('buyer.orders.dispute.show', $order) }}" class="btn btn-outline" style="display:inline-block; margin-top:12px;">
+                                Ajukan / Lihat Sengketa Pesanan
+                            </a>
+                        @endif
                     </div>
                 @endif
             </div>

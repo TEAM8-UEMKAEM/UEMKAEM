@@ -46,4 +46,26 @@ class Artisan extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    public function orderItems()
+    {
+        return $this->hasMany(OrderItem::class);
+    }
+
+    public function revenueShares()
+    {
+        return $this->hasMany(ArtisanRevenueShare::class);
+    }
+
+    public function payouts()
+    {
+        return $this->hasMany(ArtisanPayout::class)->latest();
+    }
+
+    public function getAvailableBalanceAttribute(): int
+    {
+        return (int) $this->revenueShares()
+            ->where('status', \App\Enums\RevenueShareStatus::AVAILABLE->value)
+            ->sum('net_artisan_amount');
+    }
 }

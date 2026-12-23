@@ -63,6 +63,11 @@ class Dispute extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function buyer(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'user_id');
+    }
+
     public function resolver(): BelongsTo
     {
         return $this->belongsTo(User::class, 'resolved_by');
@@ -71,6 +76,51 @@ class Dispute extends Model
     public function isActive(): bool
     {
         return in_array(strtolower((string) $this->status), self::ACTIVE_STATUSES, true);
+    }
+
+    public function isResolved(): bool
+    {
+        return ! $this->isActive();
+    }
+
+    /**
+     * Normalisasi daftar bukti pendukung dari kolom JSON `evidence_paths` atau `evidence_path`.
+     *
+     * @return list<array{path: string, original_name: string, mime_type: ?string, size: ?int}>
+     */
+    public function evidenceEntries(): array
+    {
+        $entries = [];
+        $raw = $this->evidence_paths;
+
+        if (is_array($raw) && ! empty($raw)) {
+            foreach ($raw as $item) {
+                if (is_string($item) && $item !== '') {
+                    $entries[] = [
+                        'path' => $item,
+                        'original_name' => basename($item),
+                        'mime_type' => null,
+                        'size' => null,
+                    ];
+                } elseif (is_array($item) && ! empty($item['path'])) {
+                    $entries[] = [
+                        'path' => (string) $item['path'],
+                        'original_name' => (string) ($item['original_name'] ?? basename((string) $item['path'])),
+                        'mime_type' => isset($item['mime_type']) ? (string) $item['mime_type'] : null,
+                        'size' => isset($item['size']) ? (int) $item['size'] : null,
+                    ];
+                }
+            }
+        } elseif (! empty($this->evidence_path)) {
+            $entries[] = [
+                'path' => (string) $this->evidence_path,
+                'original_name' => basename((string) $this->evidence_path),
+                'mime_type' => null,
+                'size' => null,
+            ];
+        }
+
+        return $entries;
     }
 
     public function getReasonLabelAttribute(): string
@@ -84,6 +134,7 @@ class Dispute extends Model
             self::STATUS_FULL_REFUND => 'Full Refund',
             self::STATUS_PARTIAL_REFUND => 'Partial Refund',
             self::STATUS_REJECTED => 'Ditolak',
+            self::STATUS_OPEN => 'Sedang Ditinjau Admin',
             default => 'Menunggu Tinjauan Admin',
         };
     }
