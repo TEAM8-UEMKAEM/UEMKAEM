@@ -5,6 +5,17 @@
 @section('content')
     @php
         $wishlistCount = is_array($wishlistedProductIds ?? null) ? count($wishlistedProductIds) : 0;
+        $sliderMinVal = (int) ($sliderMin ?? 50000);
+        $sliderMaxVal = max($sliderMinVal + 5000, (int) ($sliderMax ?? 1500000));
+        $sliderStep = 5000;
+        $currentMinPrice = (int) ($effectiveMinPrice ?? ($minPrice !== null && $minPrice !== '' ? $minPrice : $sliderMinVal));
+        $currentMaxPrice = (int) ($effectiveMaxPrice ?? ($maxPrice !== null && $maxPrice !== '' ? $maxPrice : $sliderMaxVal));
+        if ($currentMinPrice > $currentMaxPrice) {
+            [$currentMinPrice, $currentMaxPrice] = [$currentMaxPrice, $currentMinPrice];
+        }
+        $sliderRange = max(1, $sliderMaxVal - $sliderMinVal);
+        $fillLeftPercent = max(0, min(100, (($currentMinPrice - $sliderMinVal) / $sliderRange) * 100));
+        $fillRightPercent = max(0, min(100, (1 - (($currentMaxPrice - $sliderMinVal) / $sliderRange)) * 100));
         $fallbackImages = [
             'https://lh3.googleusercontent.com/aida-public/AB6AXuCaZPQskB8BQ74ApHlHNtLDoPSL9G0FSiCDB5g8o57VLHsPyD0TTq3et8cEY28X4KJbT_WHCjmk9eDzgplg8gZIG13uWcKHQw9K6368zz9x0sN2cFIKSYhH5bXl0l3xiqJvvtUMYtB7uBolxNK-qJxXk-Dy212FlZSlFDEBu1X3Z268V2sps9_xjfJVR9Sbzf7U997v0Dvv3n9VRy089L8Qc-V2l-ef-pgSfK1aCQ',
             'https://lh3.googleusercontent.com/aida-public/AB6AXuDtoYHXYpQXNj0NTWqFtmXJXVwTvv0HqOfvYoBODvO9V9rcIgv9630voxPMX-K_LzQVzPEUdlLn_97ZfGHyv1OUbbq4-5wlqmnWhVTArCuOWnFIC3Z5E0RVm_HS5c1HiK_jTCKLKyPLppQvsh6Th_6KS91hW6BEUC1TmIiWPZn7ofEmbIiG8P5lYQXzqbNZIOZUk4oYVX2StIyDOIHRt4evnjXxMC_LLQCO1rjulg',
@@ -16,14 +27,10 @@
     @endphp
 
     <div class="flex flex-col w-full">
-        <div class="w-full max-w-7xl mx-auto px-margin py-space-xl">
+        <div class="w-full max-w-7xl mx-auto px-margin pt-space-lg pb-space-xl">
             {{-- Hero Header & Section Controls --}}
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg mb-space-xl" dusk="product-listing-header">
                 <div class="max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm mb-2" dusk="total-products-badge">
-                        <span class="material-symbols-outlined text-[14px]">verified</span>
-                        <span>{{ $products->total() }} Mahakarya Terkurasi • SDG 8.3 &amp; 8.9</span>
-                    </div>
                     <h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">
                         Jelajahi Karya Nusantara
                     </h1>
@@ -48,7 +55,7 @@
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
                 {{-- Filter Sidebar Column (PBI #23) --}}
                 <aside class="lg:col-span-3 w-full bg-surface-container-lowest rounded-2xl p-6 shadow-[0_4px_20px_-2px_rgba(19,78,72,0.04)] lg:sticky lg:top-24">
-                    <form method="GET" action="{{ route('products.index') }}" dusk="filter-form">
+                    <form method="GET" action="{{ route('products.index') }}" id="catalog-filter-form" dusk="filter-form">
                         {{-- Search Input Well --}}
                         <div class="relative flex items-center w-full bg-surface-container rounded-xl px-3.5 py-2.5">
                             <span class="material-symbols-outlined text-outline text-[20px] mr-2">search</span>
@@ -65,14 +72,14 @@
                         {{-- Filter: Kategori --}}
                         <div class="mt-6">
                             <label class="block font-label-lg text-label-lg text-on-surface mb-2" for="select-category">Kategori</label>
-                            <div class="relative w-full mb-3">
+                            <div class="relative w-full">
                                 <select
                                     name="category"
                                     id="select-category"
                                     dusk="filter-category"
                                     class="w-full appearance-none bg-surface-container rounded-xl px-4 py-3 font-label-md text-label-md text-on-surface pr-10 focus:outline-none cursor-pointer"
                                 >
-                                    <option value="">Semua Kategori</option>
+                                    <option value="" @selected(($selectedCategory ?? '') === '')>Semua Kategori</option>
                                     @foreach (($categories ?? []) as $category)
                                         <option value="{{ $category->slug }}" @selected(($selectedCategory ?? '') === $category->slug || ($selectedCategory ?? '') === (string) $category->id)>
                                             {{ $category->name }}
@@ -83,22 +90,6 @@
                                     expand_more
                                 </span>
                             </div>
-
-                            @if (!empty($categories) && count($categories) > 0)
-                                <div class="flex flex-wrap gap-2">
-                                    @foreach ($categories->take(5) as $catChip)
-                                        @php
-                                            $isChipActive = ($selectedCategory ?? '') === $catChip->slug;
-                                        @endphp
-                                        <a
-                                            href="{{ route('products.index', array_merge(request()->except('page'), ['category' => $catChip->slug])) }}"
-                                            class="px-3.5 py-1.5 rounded-full font-label-md text-label-md {{ $isChipActive ? 'bg-primary text-on-primary' : 'bg-surface-container-high text-on-surface hover:bg-primary hover:text-on-primary' }} transition-all"
-                                        >
-                                            {{ $catChip->name }}
-                                        </a>
-                                    @endforeach
-                                </div>
-                            @endif
                         </div>
 
                         {{-- Filter: Wilayah --}}
@@ -111,7 +102,7 @@
                                     dusk="filter-region"
                                     class="w-full appearance-none bg-surface-container rounded-xl px-4 py-3 font-label-md text-label-md text-on-surface pr-10 focus:outline-none cursor-pointer"
                                 >
-                                    <option value="">Semua Wilayah</option>
+                                    <option value="" @selected(($selectedRegion ?? '') === '')>Semua Wilayah</option>
                                     @foreach (($regions ?? []) as $region)
                                         <option value="{{ $region->slug }}" @selected(($selectedRegion ?? '') === $region->slug || ($selectedRegion ?? '') === (string) $region->id)>
                                             {{ $region->name }}
@@ -128,45 +119,65 @@
                         <div class="mt-6">
                             <span class="block font-label-lg text-label-lg text-on-surface mb-1">Rentang harga</span>
                             <div class="flex items-center justify-between font-label-md text-label-md text-on-surface py-1">
-                                <span>Rp {{ number_format((int) ($minPrice ?: 50000), 0, ',', '.') }}</span>
+                                <span id="price-range-min-label">Rp {{ number_format($currentMinPrice, 0, ',', '.') }}</span>
                                 <span class="text-outline">-</span>
-                                <span>Rp {{ number_format((int) ($maxPrice ?: 1500000), 0, ',', '.') }}</span>
+                                <span id="price-range-max-label">Rp {{ number_format($currentMaxPrice, 0, ',', '.') }}</span>
                             </div>
 
-                            {{-- Custom Dual Thumb Range Bar Visual --}}
-                            <div class="relative w-full py-3 flex items-center">
-                                <div class="w-full h-2 rounded-full bg-surface-container relative">
-                                    <div class="absolute left-0 right-0 top-0 bottom-0 rounded-full bg-primary-container"></div>
-                                    <div class="absolute -top-1.5 left-0 w-5 h-5 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center">
-                                        <div class="w-2.5 h-2.5 rounded-full bg-primary-container"></div>
-                                    </div>
-                                    <div class="absolute -top-1.5 right-0 w-5 h-5 rounded-full bg-surface-container-lowest shadow-md flex items-center justify-center">
-                                        <div class="w-2.5 h-2.5 rounded-full bg-primary-container"></div>
-                                    </div>
+                            {{-- Interactive Dual Thumb Range Slider --}}
+                            <div class="relative w-full h-7 flex items-center select-none" data-slider-min="{{ $sliderMinVal }}" data-slider-max="{{ $sliderMaxVal }}" data-slider-step="{{ $sliderStep }}" id="price-range-wrapper">
+                                <div class="w-full h-2 rounded-full bg-surface-container relative overflow-hidden pointer-events-none">
+                                    <div
+                                        id="price-slider-fill"
+                                        class="absolute top-0 bottom-0 rounded-full bg-primary-container"
+                                        style="left: {{ number_format($fillLeftPercent, 2, '.', '') }}%; right: {{ number_format($fillRightPercent, 2, '.', '') }}%;"
+                                    ></div>
                                 </div>
+                                <input
+                                    type="range"
+                                    id="range-min-price"
+                                    min="{{ $sliderMinVal }}"
+                                    max="{{ $sliderMaxVal }}"
+                                    step="{{ $sliderStep }}"
+                                    value="{{ max($sliderMinVal, min($sliderMaxVal, $currentMinPrice)) }}"
+                                    aria-label="Geser harga minimum"
+                                    class="price-range-slider absolute inset-0 w-full h-full m-0 z-20"
+                                >
+                                <input
+                                    type="range"
+                                    id="range-max-price"
+                                    min="{{ $sliderMinVal }}"
+                                    max="{{ $sliderMaxVal }}"
+                                    step="{{ $sliderStep }}"
+                                    value="{{ max($sliderMinVal, min($sliderMaxVal, $currentMaxPrice)) }}"
+                                    aria-label="Geser harga maksimum"
+                                    class="price-range-slider absolute inset-0 w-full h-full m-0 z-30"
+                                >
                             </div>
 
                             <div class="grid grid-cols-2 gap-2 mt-2">
                                 <div>
-                                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Harga Min (Rp)</label>
+                                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="input-min-price">Harga Min (Rp)</label>
                                     <input
                                         type="number"
+                                        id="input-min-price"
                                         name="min_price"
                                         dusk="filter-min-price"
-                                        value="{{ $minPrice ?? request('min_price') }}"
-                                        placeholder="50000"
+                                        value="{{ $currentMinPrice }}"
+                                        placeholder="{{ $sliderMinVal }}"
                                         min="0"
                                         class="w-full bg-surface-container rounded-xl px-3 py-2 font-body-sm text-body-sm text-on-surface focus:outline-none"
                                     >
                                 </div>
                                 <div>
-                                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1">Harga Maks (Rp)</label>
+                                    <label class="block font-label-sm text-label-sm text-on-surface-variant mb-1" for="input-max-price">Harga Maks (Rp)</label>
                                     <input
                                         type="number"
+                                        id="input-max-price"
                                         name="max_price"
                                         dusk="filter-max-price"
-                                        value="{{ $maxPrice ?? request('max_price') }}"
-                                        placeholder="1500000"
+                                        value="{{ $currentMaxPrice }}"
+                                        placeholder="{{ $sliderMaxVal }}"
                                         min="0"
                                         class="w-full bg-surface-container rounded-xl px-3 py-2 font-body-sm text-body-sm text-on-surface focus:outline-none"
                                     >
@@ -362,4 +373,226 @@
             </div>
         </div>
     </div>
+
+    <style>
+        .price-range-slider {
+            -webkit-appearance: none;
+            appearance: none;
+            pointer-events: none;
+            background: transparent;
+        }
+        .price-range-slider::-webkit-slider-runnable-track {
+            background: transparent;
+            height: 8px;
+        }
+        .price-range-slider::-moz-range-track {
+            background: transparent;
+            height: 8px;
+        }
+        .price-range-slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            appearance: none;
+            pointer-events: auto;
+            width: 20px;
+            height: 20px;
+            margin-top: -6px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 4px solid #134e48;
+            box-shadow: 0 2px 6px rgba(19, 78, 72, 0.25);
+            cursor: grab;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+        .price-range-slider::-webkit-slider-thumb:hover,
+        .price-range-slider::-webkit-slider-thumb:active {
+            transform: scale(1.12);
+            border-color: #003631;
+            cursor: grabbing;
+        }
+        .price-range-slider::-moz-range-thumb {
+            pointer-events: auto;
+            width: 20px;
+            height: 20px;
+            border-radius: 9999px;
+            background: #ffffff;
+            border: 4px solid #134e48;
+            box-shadow: 0 2px 6px rgba(19, 78, 72, 0.25);
+            cursor: grab;
+            transition: transform 0.12s ease, border-color 0.12s ease;
+        }
+        .price-range-slider::-moz-range-thumb:hover,
+        .price-range-slider::-moz-range-thumb:active {
+            transform: scale(1.12);
+            border-color: #003631;
+            cursor: grabbing;
+        }
+    </style>
+
+    <script>
+        (function () {
+            const form = document.getElementById('catalog-filter-form');
+            const wrapper = document.getElementById('price-range-wrapper');
+            const rangeMin = document.getElementById('range-min-price');
+            const rangeMax = document.getElementById('range-max-price');
+            const inputMin = document.getElementById('input-min-price');
+            const inputMax = document.getElementById('input-max-price');
+            const labelMin = document.getElementById('price-range-min-label');
+            const labelMax = document.getElementById('price-range-max-label');
+            const fillBar = document.getElementById('price-slider-fill');
+
+            if (form) {
+                // Pastikan menekan Enter pada dropdown select langsung men-submit form filter
+                form.querySelectorAll('select').forEach(function (selectEl) {
+                    selectEl.addEventListener('keydown', function (event) {
+                        if (event.key === 'Enter') {
+                            event.preventDefault();
+                            if (typeof form.requestSubmit === 'function') {
+                                form.requestSubmit();
+                            } else {
+                                form.submit();
+                            }
+                        }
+                    });
+                });
+
+                // Hapus parameter kosong (mis. "Semua Kategori" / "Semua Wilayah") agar query string bersih
+                form.addEventListener('submit', function (event) {
+                    event.preventDefault();
+
+                    if (inputMin && inputMax) {
+                        const minVal = parseInt(inputMin.value, 10);
+                        const maxVal = parseInt(inputMax.value, 10);
+                        if (!Number.isNaN(minVal) && !Number.isNaN(maxVal) && minVal > maxVal) {
+                            inputMin.value = maxVal;
+                            inputMax.value = minVal;
+                        }
+                    }
+
+                    const params = new URLSearchParams();
+                    const formData = new FormData(form);
+                    for (const [key, rawValue] of formData.entries()) {
+                        const value = String(rawValue).trim();
+                        if (value !== '') {
+                            params.set(key, value);
+                        }
+                    }
+
+                    const actionUrl = form.getAttribute('action') || window.location.pathname;
+                    const query = params.toString();
+                    window.location.assign(query ? actionUrl + '?' + query : actionUrl);
+                });
+            }
+
+            if (!wrapper || !rangeMin || !rangeMax || !inputMin || !inputMax || !fillBar) {
+                return;
+            }
+
+            const sliderMin = parseInt(wrapper.dataset.sliderMin || '50000', 10);
+            const sliderMax = parseInt(wrapper.dataset.sliderMax || '1500000', 10);
+            const sliderStep = parseInt(wrapper.dataset.sliderStep || '5000', 10);
+            const sliderSpan = Math.max(1, sliderMax - sliderMin);
+
+            function formatRupiah(amount) {
+                const safe = Math.max(0, Math.round(Number(amount) || 0));
+                return 'Rp ' + safe.toLocaleString('id-ID');
+            }
+
+            function clampToSlider(val) {
+                return Math.min(sliderMax, Math.max(sliderMin, val));
+            }
+
+            function syncVisual(minVal, maxVal) {
+                const clampedMin = clampToSlider(minVal);
+                const clampedMax = clampToSlider(maxVal);
+                const leftPct = ((clampedMin - sliderMin) / sliderSpan) * 100;
+                const rightPct = (1 - (clampedMax - sliderMin) / sliderSpan) * 100;
+
+                fillBar.style.left = Math.max(0, Math.min(100, leftPct)) + '%';
+                fillBar.style.right = Math.max(0, Math.min(100, rightPct)) + '%';
+
+                if (labelMin) labelMin.textContent = formatRupiah(minVal);
+                if (labelMax) labelMax.textContent = formatRupiah(maxVal);
+
+                // Jika kedua thumb bertumpuk di ujung kanan, naikkan z-index min agar tetap bisa digeser ke kiri
+                if (clampedMin >= sliderMax - sliderStep) {
+                    rangeMin.style.zIndex = '40';
+                    rangeMax.style.zIndex = '30';
+                } else {
+                    rangeMin.style.zIndex = '20';
+                    rangeMax.style.zIndex = '30';
+                }
+            }
+
+            rangeMin.addEventListener('input', function () {
+                let minVal = parseInt(rangeMin.value, 10);
+                const maxVal = parseInt(rangeMax.value, 10);
+                if (minVal > maxVal) {
+                    minVal = maxVal;
+                    rangeMin.value = String(minVal);
+                }
+                inputMin.value = String(minVal);
+                syncVisual(minVal, maxVal);
+            });
+
+            rangeMax.addEventListener('input', function () {
+                const minVal = parseInt(rangeMin.value, 10);
+                let maxVal = parseInt(rangeMax.value, 10);
+                if (maxVal < minVal) {
+                    maxVal = minVal;
+                    rangeMax.value = String(maxVal);
+                }
+                inputMax.value = String(maxVal);
+                syncVisual(minVal, maxVal);
+            });
+
+            function handleNumberInput(changedField, enforceBounds) {
+                let minVal = parseInt(inputMin.value, 10);
+                let maxVal = parseInt(inputMax.value, 10);
+
+                if (Number.isNaN(minVal)) {
+                    if (!enforceBounds) return;
+                    minVal = sliderMin;
+                }
+                if (Number.isNaN(maxVal)) {
+                    if (!enforceBounds) return;
+                    maxVal = sliderMax;
+                }
+
+                minVal = Math.max(0, minVal);
+                maxVal = Math.max(0, maxVal);
+
+                if (minVal > maxVal) {
+                    if (changedField === 'min') {
+                        minVal = maxVal;
+                    } else {
+                        maxVal = minVal;
+                    }
+                    if (enforceBounds) {
+                        inputMin.value = String(minVal);
+                        inputMax.value = String(maxVal);
+                    }
+                } else if (enforceBounds) {
+                    inputMin.value = String(minVal);
+                    inputMax.value = String(maxVal);
+                }
+
+                rangeMin.value = String(clampToSlider(minVal));
+                rangeMax.value = String(clampToSlider(maxVal));
+                syncVisual(minVal, maxVal);
+            }
+
+            inputMin.addEventListener('input', function () { handleNumberInput('min', false); });
+            inputMin.addEventListener('change', function () { handleNumberInput('min', true); });
+            inputMin.addEventListener('blur', function () { handleNumberInput('min', true); });
+
+            inputMax.addEventListener('input', function () { handleNumberInput('max', false); });
+            inputMax.addEventListener('change', function () { handleNumberInput('max', true); });
+            inputMax.addEventListener('blur', function () { handleNumberInput('max', true); });
+
+            syncVisual(
+                parseInt(inputMin.value || String(sliderMin), 10),
+                parseInt(inputMax.value || String(sliderMax), 10)
+            );
+        })();
+    </script>
 @endsection

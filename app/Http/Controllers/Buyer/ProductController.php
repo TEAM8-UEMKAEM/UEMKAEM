@@ -27,42 +27,84 @@ class ProductController extends Controller
             });
         }
 
-        // Filter kategori (mendukung slug maupun ID)
+        // Filter kategori (mendukung slug, ID, maupun nama kategori)
         $selectedCategory = trim((string) $request->input('category', $request->input('kategori', '')));
         if ($selectedCategory !== '') {
-            $query->where(function ($q) use ($selectedCategory) {
-                if (is_numeric($selectedCategory)) {
-                    $q->where('category_id', (int) $selectedCategory);
-                }
-                $q->orWhereHas('category', fn ($cq) => $cq->where('slug', $selectedCategory));
-            });
+            $matchedCategory = is_numeric($selectedCategory)
+                ? Category::find((int) $selectedCategory)
+                : Category::where('slug', $selectedCategory)
+                    ->orWhereRaw('LOWER(name) = ?', [mb_strtolower($selectedCategory)])
+                    ->first();
+
+            if ($matchedCategory) {
+                $selectedCategory = $matchedCategory->slug;
+                $query->where('category_id', $matchedCategory->id);
+            } else {
+                $query->whereHas('category', fn ($cq) => $cq->where('slug', $selectedCategory));
+            }
         }
 
-        // Filter wilayah / region (mendukung slug, ID region, maupun kolom origin)
+        // Filter wilayah / region (mendukung slug, ID region, maupun nama wilayah)
         $selectedRegion = trim((string) $request->input('region', $request->input('provinsi', '')));
         if ($selectedRegion !== '') {
-            $query->where(function ($q) use ($selectedRegion) {
-                if (is_numeric($selectedRegion)) {
-                    $q->where('region_id', (int) $selectedRegion);
-                }
-                $q->orWhere('origin', 'like', "%{$selectedRegion}%")
-                    ->orWhereHas('region', function ($rq) use ($selectedRegion) {
-                        $rq->where('slug', $selectedRegion)
-                            ->orWhere('name', 'like', "%{$selectedRegion}%");
-                    });
-            });
+            $matchedRegion = is_numeric($selectedRegion)
+                ? Region::find((int) $selectedRegion)
+                : Region::where('slug', $selectedRegion)
+                    ->orWhereRaw('LOWER(name) = ?', [mb_strtolower($selectedRegion)])
+                    ->first();
+
+            if ($matchedRegion) {
+                $selectedRegion = $matchedRegion->slug;
+                $query->where('region_id', $matchedRegion->id);
+            } else {
+                $query->where(function ($q) use ($selectedRegion) {
+                    $q->where('origin', 'like', "%{$selectedRegion}%")
+                        ->orWhereHas('region', function ($rq) use ($selectedRegion) {
+                            $rq->where('slug', $selectedRegion)
+                                ->orWhere('name', 'like', "%{$selectedRegion}%");
+                        });
+                });
+            }
         }
+
+        // Batas slider harga dinamis berdasarkan data produk published (default Rp 50.000 - Rp 1.500.000)
+        $dbMinPrice = Product::published()->min('price');
+        $dbMaxPrice = Product::published()->max('price');
+        $sliderMin = ($dbMinPrice !== null && (int) $dbMinPrice < 50000) ? 0 : 50000;
+        $sliderMax = max(1500000, (int) (ceil(((int) ($dbMaxPrice ?? 1500000)) / 50000) * 50000));
 
         // Filter rentang harga minimum & maksimum
-        $minPrice = $request->input('min_price');
-        if ($minPrice !== null && $minPrice !== '' && is_numeric($minPrice)) {
-            $query->where('price', '>=', (int) $minPrice);
+        $rawMinPrice = $request->input('min_price');
+        $rawMaxPrice = $request->input('max_price');
+
+        $minPrice = ($rawMinPrice !== null && $rawMinPrice !== '' && is_numeric($rawMinPrice))
+            ? max(0, (int) $rawMinPrice)
+            : null;
+
+        $maxPrice = ($rawMaxPrice !== null && $rawMaxPrice !== '' && is_numeric($rawMaxPrice))
+            ? max(0, (int) $rawMaxPrice)
+            : null;
+
+        if ($minPrice !== null && $maxPrice !== null && $minPrice > $maxPrice) {
+            [$minPrice, $maxPrice] = [$maxPrice, $minPrice];
         }
 
-        $maxPrice = $request->input('max_price');
-        if ($maxPrice !== null && $maxPrice !== '' && is_numeric($maxPrice)) {
-            $query->where('price', '<=', (int) $maxPrice);
+        if ($minPrice !== null) {
+            $query->where('price', '>=', $minPrice);
+            if ($minPrice < $sliderMin) {
+                $sliderMin = 0;
+            }
         }
+
+        if ($maxPrice !== null) {
+            $query->where('price', '<=', $maxPrice);
+            if ($maxPrice > $sliderMax) {
+                $sliderMax = $maxPrice;
+            }
+        }
+
+        $effectiveMinPrice = $minPrice ?? $sliderMin;
+        $effectiveMaxPrice = $maxPrice ?? $sliderMax;
 
         // Sorting / pengurutan
         $sort = trim((string) $request->input('sort', $request->input('urut', 'latest')));
@@ -90,6 +132,10 @@ class ProductController extends Controller
             'selectedRegion',
             'minPrice',
             'maxPrice',
+            'sliderMin',
+            'sliderMax',
+            'effectiveMinPrice',
+            'effectiveMaxPrice',
             'sort',
             'wishlistedProductIds'
         ));
@@ -97,7 +143,7 @@ class ProductController extends Controller
 
     public function show(string $product)
     {
-        $product = Product::with(['category', 'region', 'artisan', 'fairPrice'])
+        $product = Product::with(['category', 'region', 'artisan', 'fairPrice', 'images'])
             ->published()
             ->where(function ($query) use ($product) {
                 $query->where('slug', $product);

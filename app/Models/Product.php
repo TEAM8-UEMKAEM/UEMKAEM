@@ -13,10 +13,9 @@ class Product extends Model
     use HasFactory;
 
     protected $fillable = [
-        'category_id', 'name', 'slug', 'artisan_name', 'origin',
-        'price', 'fair_trade_percent', 'stock', 'region_id', 'material_id',
         'category_id',
         'region_id',
+        'material_id',
         'artisan_id',
         'name',
         'slug',
@@ -62,14 +61,19 @@ class Product extends Model
         return $this->belongsTo(Artisan::class);
     }
 
+    public function fairPrice()
+    {
+        return $this->hasOne(FairPrice::class);
+    }
+
     public function images()
     {
         return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
-    public function fairPrice()
+    public function reviews()
     {
-        return $this->hasOne(FairPrice::class);
+        return $this->hasMany(Review::class)->latest();
     }
 
     public function wishlists()
