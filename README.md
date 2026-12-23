@@ -7,6 +7,24 @@
 <a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
 </p>
 
+## Akun Demo Lokal (`TeamDemoUsersSeeder`)
+
+Untuk pengujian lokal pada halaman `/login` tanpa menghapus data eksisting, jalankan seeder idempoten berikut (hanya aktif di environment `local` / `testing`):
+
+```bash
+php artisan db:seed --class=TeamDemoUsersSeeder
+```
+
+Daftar akun dummy (kata sandi semua akun: `password123`):
+
+| Peran | Email | Keterangan |
+| :--- | :--- | :--- |
+| Pembeli (Buyer) | `buyer.dummy@uemkaem.test` | Dipakai ulang untuk fitur katalog, wishlist, pesanan, ulasan, dan dispute |
+| Artisan Terverifikasi | `ni.luh.sari.dummy@uemkaem.test` | Terhubung ke profil `artisans` terverifikasi (akses `/artisan/products`) |
+| Admin | `admin.dummy@uemkaem.test` | Otomatis dibuat jika kolom `users.is_admin` sudah tersedia (migrasi `2026_11_17_000007_add_is_admin_to_users_table`) |
+
+> Kotak **Akun Demo Lokal** dan tombol **Isi Otomatis** di halaman `/login` hanya ditampilkan saat `APP_ENV=local`.
+
 ## About Laravel
 
 Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
