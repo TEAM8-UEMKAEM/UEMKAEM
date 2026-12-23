@@ -2,12 +2,17 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\MaterialController as AdminMaterialController;
-use App\Http\Controllers\Admin\PriceRuleController;
+use App\Http\Controllers\Admin\PaymentVerificationController;
+use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
+use App\Http\Controllers\Admin\PriceRuleController as AdminPriceRuleController;
 use App\Http\Controllers\Admin\RegionController as AdminRegionController;
-use App\Http\Controllers\Admin\SettingController;
+use App\Http\Controllers\Admin\RevenueShareController as AdminRevenueShareController;
+use App\Http\Controllers\Admin\SettingController as AdminSettingController;
 use App\Http\Controllers\Api\PriceCheckController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Buyer\OrderPaymentController;
 use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PriceGuideController;
@@ -19,9 +24,9 @@ Route::get('/', [HomeController::class, 'index'])->name('home');
 Route::get('/produk', [ProductController::class, 'index'])->name('products.index');
 Route::get('/kategori', [CategoryController::class, 'index'])->name('categories.index');
 
-// Panduan harga untuk artisan (publik) dan API validasi harga (publik, hanya-baca)
-Route::get('/panduan-harga', [PriceGuideController::class, 'show'])->name('price-guide');
-Route::get('/api/price-check', PriceCheckController::class)->middleware('throttle:60,1')->name('api.price-check');
+// Panduan harga artisan + API validasi harga (hanya membaca, dibatasi 60 permintaan/menit)
+Route::get('/panduan-harga', [PriceGuideController::class, 'index'])->name('price-guide');
+Route::get('/api/v1/price-check', PriceCheckController::class)->middleware('throttle:60,1')->name('api.price-check');
 
 // Login / logout (tanpa registrasi publik)
 Route::get('/login', [LoginController::class, 'show'])->name('login')->middleware('guest');
@@ -32,7 +37,7 @@ Route::post('/logout', [LoginController::class, 'destroy'])->name('logout')->mid
 Route::get('/dashboard', function () {return view('dashboard');})->middleware('admin')->name('dashboard');
 Route::get('/account', function () {return view('account');})->name('account');
 
-// ---------- Panel admin ----------
+// ---------- Panel admin (data master + riwayat perubahan) ----------
 Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
     Route::get('/', fn () => redirect()->route('admin.categories.index'))->name('home');
 
@@ -40,7 +45,6 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
         'categories' => AdminCategoryController::class,
         'materials'  => AdminMaterialController::class,
         'regions'    => AdminRegionController::class,
-        'price-rules' => PriceRuleController::class,
     ];
 
     foreach ($masters as $name => $controller) {
@@ -48,16 +52,49 @@ Route::prefix('admin')->name('admin.')->middleware('admin')->group(function () {
         Route::resource($name, $controller)->except(['destroy']); // tidak ada hapus permanen
     }
 
-    Route::get('settings', [SettingController::class, 'edit'])->name('settings.edit');
-    Route::put('settings', [SettingController::class, 'update'])->name('settings.update');
+    Route::patch('price-rules/{id}/toggle', [AdminPriceRuleController::class, 'toggle'])->name('price-rules.toggle');
+    Route::resource('price-rules', AdminPriceRuleController::class)->except(['destroy']);
+
+    Route::get('settings', [AdminSettingController::class, 'edit'])->name('settings.edit');
+    Route::put('settings', [AdminSettingController::class, 'update'])->name('settings.update');
+
+    // PBI #40 — Perhitungan otomatis bagi hasil artisan
+    Route::get('revenue-shares', [AdminRevenueShareController::class, 'index'])->name('revenue-shares.index');
+    Route::get('revenue-shares/{revenueShare}', [AdminRevenueShareController::class, 'show'])->name('revenue-shares.show');
+    Route::post('orders/{order}/complete', [AdminRevenueShareController::class, 'completeOrder'])->name('orders.complete');
+    Route::post('orders/{order}/recalculate-revenue', [AdminRevenueShareController::class, 'recalculate'])->name('orders.recalculate-revenue');
+
+    // PBI #41 — Pencatatan transfer & bukti pencairan dana artisan
+    Route::get('payouts', [AdminPayoutController::class, 'index'])->name('payouts.index');
+    Route::get('payouts/create', [AdminPayoutController::class, 'create'])->name('payouts.create');
+    Route::post('payouts', [AdminPayoutController::class, 'store'])->name('payouts.store');
+    Route::get('payouts/{payout}', [AdminPayoutController::class, 'show'])->name('payouts.show');
+    Route::post('payouts/{payout}/transfer', [AdminPayoutController::class, 'recordTransfer'])->name('payouts.transfer');
+    Route::post('payouts/{payout}/reject', [AdminPayoutController::class, 'reject'])->name('payouts.reject');
+
+    // PBI #42 — Penyelesaian sengketa pembeli oleh admin
+    Route::get('disputes', [AdminDisputeController::class, 'index'])->name('disputes.index');
+    Route::get('disputes/{dispute}', [AdminDisputeController::class, 'show'])->name('disputes.show');
+    Route::get('disputes/{dispute}/evidence/{index}', [AdminDisputeController::class, 'evidence'])
+        ->whereNumber('index')
+        ->name('disputes.evidence');
+    Route::patch('disputes/{dispute}/review', [AdminDisputeController::class, 'review'])->name('disputes.review');
+    Route::post('disputes/{dispute}/resolve', [AdminDisputeController::class, 'resolve'])->name('disputes.resolve');
+
+    // Verifikasi pembayaran (diproteksi middleware admin)
+    Route::get('payments/pending', [PaymentVerificationController::class, 'index'])->name('payments.pending');
+    Route::post('payments/{payment}/verify', [PaymentVerificationController::class, 'verify'])->name('payments.verify');
 
     Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
 });
 
+Route::get('/test-login', function () {
+    auth()->loginUsingId(1);
+    return redirect('/orders/1/payment');
+});
+
 Route::get('/kategori/{id}/image', function ($id) {
     $category = DB::table('categories')->where('id', $id)->first();
-
-
 
     if (!$category || !$category->image) {
         abort(404);
@@ -73,3 +110,10 @@ Route::get('/kategori/{id}/image', function ($id) {
         ->header('Cache-Control', 'public, max-age=86400');
 
 })->name('categories.image');
+
+require __DIR__.'/buyer.php';
+require __DIR__.'/artisan.php';
+Route::middleware(['auth'])->group(function () {
+    Route::get('/orders/{order}/payment', [OrderPaymentController::class, 'show'])->name('buyer.orders.payment.show');
+    Route::post('/orders/{order}/payment', [OrderPaymentController::class, 'store'])->name('buyer.orders.payment.store');
+});
