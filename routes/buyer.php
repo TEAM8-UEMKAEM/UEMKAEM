@@ -1,23 +1,11 @@
 <?php
 
-use App\Http\Controllers\Buyer\AuthStubController;
 use App\Http\Controllers\Buyer\OrderDisputeController;
 use App\Http\Controllers\Buyer\OrderReviewController;
 use App\Http\Controllers\Buyer\OrderTrackingController;
 use App\Http\Controllers\Buyer\ProductController;
 use App\Http\Controllers\Buyer\WishlistController;
 use Illuminate\Support\Facades\Route;
-
-if (! Route::has('login')) {
-    Route::get('/login', [AuthStubController::class, 'showLogin'])->name('login');
-    Route::post('/login', [AuthStubController::class, 'login'])->name('login.attempt');
-}
-
-if (! Route::has('logout')) {
-    Route::post('/logout', [AuthStubController::class, 'logout'])
-        ->middleware('auth')
-        ->name('logout');
-}
 
 Route::get('/products', [ProductController::class, 'index'])->name('buyer.products.index');
 Route::get('/produk', [ProductController::class, 'index'])->name('products.index');

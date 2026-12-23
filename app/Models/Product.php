@@ -15,6 +15,7 @@ class Product extends Model
     protected $fillable = [
         'category_id',
         'region_id',
+        'material_id',
         'artisan_id',
         'name',
         'slug',
@@ -50,6 +51,11 @@ class Product extends Model
         return $this->belongsTo(Region::class);
     }
 
+    public function material()
+    {
+        return $this->belongsTo(Material::class);
+    }
+
     public function artisan()
     {
         return $this->belongsTo(Artisan::class);
@@ -62,7 +68,7 @@ class Product extends Model
 
     public function images()
     {
-        return $this->hasMany(ProductImage::class)->orderBy('sort_order');
+        return $this->hasMany(ProductImage::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function reviews()

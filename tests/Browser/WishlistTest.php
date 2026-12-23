@@ -26,15 +26,16 @@ class WishlistTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($product) {
             $browser->logout()
                 ->visit('/wishlist')
-                ->waitFor('@login-page')
+                ->waitForLocation('/login')
                 ->assertPathIs('/login')
-                ->assertSee('Masuk ke Akun UEMKAEM');
+                ->assertSee('Masuk');
 
             $browser->visit('/produk/' . $product->slug)
                 ->assertPresent('@wishlist-toggle')
                 ->click('@wishlist-toggle')
-                ->waitFor('@login-page')
-                ->assertPathIs('/login');
+                ->waitForLocation('/login')
+                ->assertPathIs('/login')
+                ->assertSee('Masuk');
         });
     }
 
