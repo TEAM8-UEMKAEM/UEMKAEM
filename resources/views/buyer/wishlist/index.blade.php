@@ -12,15 +12,10 @@
     @endphp
 
     <div class="flex flex-col w-full">
-        <div class="w-full max-w-7xl mx-auto px-margin py-space-xl">
+        <div class="w-full max-w-7xl mx-auto px-margin pt-space-lg pb-space-xl">
             {{-- Title & Contextual Header --}}
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-md mb-space-lg" dusk="wishlist-header">
                 <div class="flex flex-col max-w-2xl">
-                    <div class="flex items-center gap-space-sm mb-space-xs">
-                        <span class="font-label-sm text-label-sm uppercase tracking-widest text-secondary font-bold">Koleksi Kurasi Pribadi</span>
-                        <span class="w-1.5 h-1.5 rounded-full bg-secondary"></span>
-                        <span class="font-label-sm text-label-sm text-on-surface-variant">Sesi Aktif</span>
-                    </div>
                     <h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Wishlist Saya</h1>
                     <p class="font-body-lg text-body-lg text-on-surface-variant mt-1">
                         Daftar produk kriya favorit yang Anda simpan untuk dikoleksi atau dibeli nanti.

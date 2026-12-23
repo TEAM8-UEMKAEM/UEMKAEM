@@ -27,14 +27,10 @@
     @endphp
 
     <div class="flex flex-col w-full">
-        <div class="w-full max-w-7xl mx-auto px-margin py-space-xl">
+        <div class="w-full max-w-7xl mx-auto px-margin pt-space-lg pb-space-xl">
             {{-- Hero Header & Section Controls --}}
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-space-lg mb-space-xl" dusk="product-listing-header">
                 <div class="max-w-2xl">
-                    <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container text-primary font-label-sm text-label-sm mb-2" dusk="total-products-badge">
-                        <span class="material-symbols-outlined text-[14px]">verified</span>
-                        <span>{{ $products->total() }} Mahakarya Terkurasi • SDG 8.3 &amp; 8.9</span>
-                    </div>
                     <h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">
                         Jelajahi Karya Nusantara
                     </h1>

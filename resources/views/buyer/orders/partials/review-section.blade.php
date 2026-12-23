@@ -50,10 +50,6 @@
 <section id="section-review" dusk="section-review" class="bg-surface-container-lowest rounded-2xl p-6 shadow-[0_4px_20px_-2px_rgba(19,78,72,0.04)] border border-outline-variant/30 space-y-5">
     <div class="flex flex-wrap items-center justify-between gap-3">
         <div>
-            <span class="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-surface-container text-primary-container font-label-sm text-label-sm tracking-wide uppercase mb-1.5">
-                <span class="material-symbols-outlined text-[14px]">rate_review</span>
-                Ulasan Produk • PBI #28
-            </span>
             <h2 class="font-headline-md text-headline-md text-primary">Beri Rating &amp; Ulasan Karya Pengrajin</h2>
         </div>
         @if ($isOrderCompleted)

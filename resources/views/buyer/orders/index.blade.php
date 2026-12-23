@@ -3,7 +3,7 @@
 @section('title', 'Daftar Pesanan Saya - UEMKAEM Kriya Nusantara')
 
 @section('content')
-    <div class="w-full max-w-7xl mx-auto px-margin py-space-xl">
+    <div class="w-full max-w-7xl mx-auto px-margin pt-space-lg pb-space-xl">
         {{-- Flash Feedback --}}
         @if (session('order_success'))
             <div dusk="order-flash-success" class="mb-6 flex items-center gap-3 px-5 py-4 rounded-2xl bg-tertiary-fixed text-tertiary font-label-lg text-label-lg shadow-sm">
@@ -33,10 +33,6 @@
         {{-- Page Header & Order Search --}}
         <section class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-8" dusk="orders-header">
             <div class="max-w-2xl">
-                <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-container text-primary-container font-label-sm text-label-sm tracking-wider mb-3">
-                    <span class="w-2 h-2 rounded-full bg-secondary"></span>
-                    <span>PESANAN SAYA • FAIR-TRADE TRACKING</span>
-                </div>
                 <h1 class="font-headline-lg text-headline-lg text-primary tracking-tight">Daftar Pesanan Saya</h1>
                 <p class="font-body-lg text-body-lg text-on-surface-variant mt-1.5">
                     Pantau progres pembayaran, produksi sanggar, pengiriman kurir, dan konfirmasi penerimaan pesanan kriya Anda.

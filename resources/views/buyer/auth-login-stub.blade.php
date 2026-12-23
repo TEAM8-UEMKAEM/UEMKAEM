@@ -43,11 +43,6 @@
                 </svg>
 
                 <div class="relative z-10">
-                    <span class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white/10 backdrop-blur-sm text-tertiary-fixed font-label-sm text-label-sm tracking-wider uppercase mb-5">
-                        <span class="w-2 h-2 rounded-full bg-secondary-container"></span>
-                        FAIR-TRADE NUSANTARA • SDG 8.3
-                    </span>
-
                     <h2 class="font-headline-lg text-headline-lg text-on-primary tracking-tight leading-tight">
                         Terhubung Langsung dengan Perajin Nusantara
                     </h2>
