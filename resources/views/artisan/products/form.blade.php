@@ -5,7 +5,7 @@
     <section class="adm-head">
         <div>
             <h1>{{ $isEdit ? 'Ubah Produk: ' . $product->name : 'Tambah Produk Baru' }}</h1>
-            <p class="muted">Lengkapi detail karya, foto produk, stok tersedia, dan pastikan harga sesuai panduan harga adil.</p>
+            <p class="muted">Lengkapi detail karya, foto produk, berat, stok tersedia, dan pastikan harga sesuai panduan harga adil.</p>
         </div>
         <a href="{{ route('artisan.products.index') }}" class="dg-btn dg-btn-outline">Kembali</a>
     </section>
@@ -80,6 +80,20 @@
                        value="{{ old('stock', $product->stock ?? 1) }}">
             </label>
         </div>
+
+        {{-- Berat Produk untuk Perhitungan Ongkir (PBI #33) --}}
+        <label>
+            Berat Produk (gram) *
+            <input type="number"
+                   name="weight_grams"
+                   min="1"
+                   max="1000000"
+                   step="1"
+                   required
+                   value="{{ old('weight_grams', $product->weight_grams) }}"
+                   placeholder="Contoh: 750">
+            <small>Masukkan berat satu produk dalam gram, bukan total berat keranjang. Berat ini digunakan untuk menghitung ongkos kirim.</small>
+        </label>
 
         {{-- Peringatan Harga Adil (PBI #17) --}}
         <div id="fair-price-box"
@@ -208,23 +222,31 @@
 
     var photosInput = document.getElementById('photos-input');
     var previewWrap = document.getElementById('new-photos-preview');
+
     if (photosInput && previewWrap) {
         photosInput.addEventListener('change', function () {
             previewWrap.innerHTML = '';
+
             var files = Array.prototype.slice.call(photosInput.files || []);
+
             if (!files.length) {
                 previewWrap.hidden = true;
                 return;
             }
+
             previewWrap.hidden = false;
+
             files.forEach(function (file) {
                 var card = document.createElement('div');
                 card.className = 'art-photo-card';
+
                 var img = document.createElement('img');
                 img.alt = file.name;
                 img.src = URL.createObjectURL(file);
+
                 var name = document.createElement('small');
                 name.textContent = file.name;
+
                 card.appendChild(img);
                 card.appendChild(name);
                 previewWrap.appendChild(card);

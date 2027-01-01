@@ -15,9 +15,15 @@ class Order extends Model
         'user_id',
         'artisan_id',
         'product_id',
+        'checkout_group_code',
+        'destination_region_id',
         'total_amount',
+        'shipping_cost',
         'refunded_amount',
         'status',
+        'recipient_name',
+        'recipient_phone',
+        'shipping_address',
         'completed_at',
     ];
 
@@ -25,13 +31,17 @@ class Order extends Model
         'status' => OrderStatus::class,
         'total_amount' => 'float',
         'refunded_amount' => 'float',
+        'shipping_cost' => 'float',
         'completed_at' => 'datetime',
     ];
 
     protected static function booted(): void
     {
         static::saving(function (Order $order) {
-            if ($order->status === OrderStatus::COMPLETED && $order->completed_at === null) {
+            if (
+                $order->status === OrderStatus::COMPLETED
+                && $order->completed_at === null
+            ) {
                 $order->completed_at = now();
             }
         });
@@ -42,7 +52,8 @@ class Order extends Model
                 OrderStatus::PARTIALLY_REFUNDED,
                 OrderStatus::REFUNDED,
             ], true)) {
-                app(RevenueShareService::class)->calculateForOrder($order);
+                app(RevenueShareService::class)
+                    ->calculateForOrder($order);
             }
         });
     }
@@ -60,6 +71,11 @@ class Order extends Model
     public function product(): BelongsTo
     {
         return $this->belongsTo(Product::class);
+    }
+
+    public function destinationRegion(): BelongsTo
+    {
+        return $this->belongsTo(Region::class, 'destination_region_id');
     }
 
     public function items(): HasMany
@@ -82,11 +98,6 @@ class Order extends Model
         return $this->hasMany(Review::class);
     }
 
-    public function revenueShares(): HasMany
-    {
-        return $this->hasMany(ArtisanRevenueShare::class);
-    }
-
     public function disputes(): HasMany
     {
         return $this->hasMany(Dispute::class)->latest();
@@ -97,6 +108,11 @@ class Order extends Model
         return $this->hasOne(Dispute::class)->latestOfMany();
     }
 
+    public function revenueShares(): HasMany
+    {
+        return $this->hasMany(ArtisanRevenueShare::class);
+    }
+
     public function hasActiveDispute(): bool
     {
         return $this->disputes()
@@ -104,4 +120,3 @@ class Order extends Model
             ->exists();
     }
 }
-

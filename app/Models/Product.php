@@ -23,6 +23,7 @@ class Product extends Model
         'artisan_name',
         'origin',
         'price',
+        'weight_grams',
         'fair_trade_percent',
         'stock',
         'image',
