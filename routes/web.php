@@ -2,11 +2,14 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\CategoryController as AdminCategoryController;
+use App\Http\Controllers\Admin\DisputeController as AdminDisputeController;
 use App\Http\Controllers\Admin\MaterialController as AdminMaterialController;
+use App\Http\Controllers\Admin\PaymentVerificationController;
+use App\Http\Controllers\Admin\PayoutController as AdminPayoutController;
 use App\Http\Controllers\Admin\PriceRuleController as AdminPriceRuleController;
 use App\Http\Controllers\Admin\RegionController as AdminRegionController;
+use App\Http\Controllers\Admin\RevenueShareController as AdminRevenueShareController;
 use App\Http\Controllers\Admin\SettingController as AdminSettingController;
-use App\Http\Controllers\Admin\PaymentVerificationController;
 use App\Http\Controllers\Api\PriceCheckController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\Buyer\OrderPaymentController;
@@ -29,7 +32,6 @@ Route::get('/produk', [ProductController::class, 'index'])
 Route::get('/kategori', [CategoryController::class, 'index'])
     ->name('categories.index');
 
-// Panduan harga artisan dan API validasi harga
 Route::get('/panduan-harga', [PriceGuideController::class, 'index'])
     ->name('price-guide');
 
@@ -71,7 +73,7 @@ Route::get('/account', function () {
 
 Route::prefix('admin')
     ->name('admin.')
-    ->middleware('admin')
+    ->middleware(['auth', 'admin'])
     ->group(function () {
 
         Route::get('/', fn () => redirect()->route('admin.categories.index'))
@@ -108,9 +110,101 @@ Route::prefix('admin')
         Route::put('settings', [AdminSettingController::class, 'update'])
             ->name('settings.update');
 
+        // PBI #40 - Revenue share
+        Route::get('revenue-shares', [
+            AdminRevenueShareController::class,
+            'index'
+        ])->name('revenue-shares.index');
+
+        Route::get('revenue-shares/{revenueShare}', [
+            AdminRevenueShareController::class,
+            'show'
+        ])->name('revenue-shares.show');
+
+        Route::post('orders/{order}/complete', [
+            AdminRevenueShareController::class,
+            'completeOrder'
+        ])->name('orders.complete');
+
+        Route::post('orders/{order}/recalculate-revenue', [
+            AdminRevenueShareController::class,
+            'recalculate'
+        ])->name('orders.recalculate-revenue');
+
+        // PBI #41 - Payout artisan
+        Route::get('payouts', [
+            AdminPayoutController::class,
+            'index'
+        ])->name('payouts.index');
+
+        Route::get('payouts/create', [
+            AdminPayoutController::class,
+            'create'
+        ])->name('payouts.create');
+
+        Route::post('payouts', [
+            AdminPayoutController::class,
+            'store'
+        ])->name('payouts.store');
+
+        Route::get('payouts/{payout}', [
+            AdminPayoutController::class,
+            'show'
+        ])->name('payouts.show');
+
+        Route::post('payouts/{payout}/transfer', [
+            AdminPayoutController::class,
+            'recordTransfer'
+        ])->name('payouts.transfer');
+
+        Route::post('payouts/{payout}/reject', [
+            AdminPayoutController::class,
+            'reject'
+        ])->name('payouts.reject');
+
+        // PBI #42 - Penyelesaian dispute
+        Route::get('disputes', [
+            AdminDisputeController::class,
+            'index'
+        ])->name('disputes.index');
+
+        Route::get('disputes/{dispute}', [
+            AdminDisputeController::class,
+            'show'
+        ])->name('disputes.show');
+
+        Route::get('disputes/{dispute}/evidence/{index}', [
+            AdminDisputeController::class,
+            'evidence'
+        ])->whereNumber('index')
+            ->name('disputes.evidence');
+
+        Route::patch('disputes/{dispute}/review', [
+            AdminDisputeController::class,
+            'review'
+        ])->name('disputes.review');
+
+        Route::post('disputes/{dispute}/resolve', [
+            AdminDisputeController::class,
+            'resolve'
+        ])->name('disputes.resolve');
+
+        // PBI #32 - Verifikasi pembayaran
+        Route::get('payments/pending', [
+            PaymentVerificationController::class,
+            'index'
+        ])->name('payments.pending');
+
+        Route::post('payments/{payment}/verify', [
+            PaymentVerificationController::class,
+            'verify'
+        ])->name('payments.verify');
+
         // Audit log
-        Route::get('audit-logs', [AuditLogController::class, 'index'])
-            ->name('audit-logs.index');
+        Route::get('audit-logs', [
+            AuditLogController::class,
+            'index'
+        ])->name('audit-logs.index');
     });
 
 // ==================================================
@@ -130,27 +224,6 @@ Route::middleware('auth')->group(function () {
     ])->name('buyer.orders.payment.store');
 
 });
-
-// ==================================================
-// VERIFIKASI PEMBAYARAN ADMIN (PBI #32)
-// ==================================================
-
-Route::prefix('admin')
-    ->name('admin.')
-    ->middleware(['auth', 'admin'])
-    ->group(function () {
-
-        Route::get('/payments/pending', [
-            PaymentVerificationController::class,
-            'index'
-        ])->name('payments.pending');
-
-        Route::post('/payments/{payment}/verify', [
-            PaymentVerificationController::class,
-            'verify'
-        ])->name('payments.verify');
-
-    });
 
 // ==================================================
 // GAMBAR KATEGORI

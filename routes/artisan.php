@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Artisan\PayoutController as ArtisanPayoutController;
 use App\Http\Controllers\Artisan\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -15,4 +16,8 @@ Route::prefix('artisan')->name('artisan.')->middleware(['auth', 'artisan'])->gro
     Route::patch('/products/{id}/publish', [ProductController::class, 'publish'])->name('products.publish');
     Route::patch('/products/{id}/unpublish', [ProductController::class, 'unpublish'])->name('products.unpublish');
     Route::patch('/products/{id}/archive', [ProductController::class, 'archive'])->name('products.archive');
+
+    // PBI #40 & #41 — Transparansi bagi hasil & pengajuan pencairan dana artisan
+    Route::get('/earnings', [ArtisanPayoutController::class, 'index'])->name('earnings.index');
+    Route::post('/payouts', [ArtisanPayoutController::class, 'store'])->name('payouts.store');
 });

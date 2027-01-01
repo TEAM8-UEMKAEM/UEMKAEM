@@ -22,6 +22,8 @@ class PaymentVerificationController extends Controller
 
     public function verify(Request $request, Payment $payment)
     {
+        abort_if($payment->status !== PaymentStatus::PENDING, 400, 'Payment has already been processed.');
+
         $request->validate([
             'action' => 'required|in:approve,reject',
             'rejection_reason' => 'required_if:action,reject|nullable|string|max:255',

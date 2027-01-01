@@ -16,7 +16,11 @@
         ['Material', 'admin.materials.index', 'admin.materials.*'],
         ['Wilayah', 'admin.regions.index', 'admin.regions.*'],
         ['Aturan Harga', 'admin.price-rules.index', 'admin.price-rules.*'],
-        ['Tarif Upah', 'admin.settings.edit', 'admin.settings.*'],
+        ['Tarif & Biaya Platform', 'admin.settings.edit', 'admin.settings.*'],
+        ['Verifikasi Pembayaran', 'admin.payments.pending', 'admin.payments.*'],
+        ['Bagi Hasil Artisan', 'admin.revenue-shares.index', 'admin.revenue-shares.*'],
+        ['Pencairan Dana', 'admin.payouts.index', 'admin.payouts.*'],
+        ['Sengketa Pembeli', 'admin.disputes.index', 'admin.disputes.*'],
         ['Riwayat Perubahan', 'admin.audit-logs.index', 'admin.audit-logs.*'],
         ['Kembali ke Etalase', 'home', 'none'],
     ];

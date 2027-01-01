@@ -29,12 +29,12 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $table) {
-            if (Schema::hasColumn('products', 'material_id')) {
+        if (Schema::hasColumn('products', 'material_id')) {
+            Schema::table('products', function (Blueprint $table) {
                 $table->dropConstrainedForeignId('material_id');
-            }
-        });
+            });
+        }
 
-        // region_id tidak dihapus karena mungkin dibuat oleh migration stub.
+        // region_id dipertahankan karena mungkin dikelola migration lain.
     }
 };

@@ -185,6 +185,7 @@ class CheckoutController extends Controller
 
                     $order->items()->create([
                         'product_id' => $product->id,
+                        'artisan_id' => $artisanId,
                         'product_name' => $product->name,
                         'unit_price' => (int) $product->price,
                         'quantity' => $quantity,

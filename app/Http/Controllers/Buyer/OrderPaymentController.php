@@ -24,8 +24,8 @@ class OrderPaymentController extends Controller
     {
         // Security check
         abort_if($order->user_id !== auth()->id(), 403, 'Unauthorized action.');
-        
-        abort_if(in_array($order->status, [OrderStatus::PAID, OrderStatus::PAYMENT_UNDER_REVIEW]), 400, 'Invalid order status for payment upload.');
+
+        abort_if($order->status !== OrderStatus::PENDING_PAYMENT, 400, 'Invalid order status for payment upload.');
 
         $request->validate([
             'payment_proof' => 'required|image|mimes:jpeg,png,jpg|max:2048',

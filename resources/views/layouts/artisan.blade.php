@@ -96,6 +96,7 @@
     $nav = [
         ['Produk Saya', 'artisan.products.index', 'artisan.products.index'],
         ['Tambah Produk', 'artisan.products.create', 'artisan.products.create'],
+        ['Pendapatan & Pencairan', 'artisan.earnings.index', 'artisan.earnings.*'],
         ['Panduan Harga', 'price-guide', 'price-guide'],
         ['Kembali ke Etalase', 'home', 'none'],
     ];

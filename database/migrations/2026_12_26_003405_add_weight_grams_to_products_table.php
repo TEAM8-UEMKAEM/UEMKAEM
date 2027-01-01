@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Database\Migrations\Migration;
@@ -9,17 +8,21 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('products', function (Blueprint $table) {
-            $table->unsignedInteger('weight_grams')
-                ->nullable()
-                ->after('price');
-        });
+        if (!Schema::hasColumn('products', 'weight_grams')) {
+            Schema::table('products', function (Blueprint $table) {
+                $table->unsignedInteger('weight_grams')
+                    ->nullable()
+                    ->after('price');
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('products', function (Blueprint $table) {
-            $table->dropColumn('weight_grams');
-        });
+        if (Schema::hasColumn('products', 'weight_grams')) {
+            Schema::table('products', function (Blueprint $table) {
+                $table->dropColumn('weight_grams');
+            });
+        }
     }
 };

@@ -3,15 +3,47 @@
 
 @section('content')
     @php
-        $typeLabels = ['Category' => 'Kategori', 'Material' => 'Material', 'Region' => 'Wilayah', 'PriceRule' => 'Aturan Harga', 'Setting' => 'Pengaturan'];
-        $actionLabels = ['created' => 'Dibuat', 'updated' => 'Diubah', 'activated' => 'Diaktifkan', 'deactivated' => 'Dinonaktifkan'];
-        $fieldLabels = ['name' => 'Nama', 'slug' => 'Slug', 'is_active' => 'Status', 'tagline' => 'Tagline', 'description' => 'Deskripsi',
-                        'badge' => 'Lencana', 'group' => 'Grup', 'regions' => 'Sentra', 'tags' => 'Tag', 'artisans_count' => 'Jumlah artisan',
-                        'unit' => 'Satuan', 'category_id' => 'ID kategori', 'material_id' => 'ID material', 'labor_hourly_rate' => 'Tarif upah per jam', 'province' => 'Provinsi', 'min_price' => 'Harga minimum', 'max_price' => 'Harga maksimum'];
-        $fmt = function ($k, $v) {
+        $typeLabels = [
+            'Category' => 'Kategori',
+            'Material' => 'Material',
+            'Region' => 'Wilayah',
+            'PriceRule' => 'Aturan Harga',
+            'Setting' => 'Pengaturan',
+            'Order' => 'Pesanan',
+            'ArtisanRevenueShare' => 'Bagi Hasil Artisan',
+            'ArtisanPayout' => 'Pencairan Dana',
+            'Dispute' => 'Sengketa Pembeli',
+        ];
+        $actionLabels = [
+            'created' => 'Dibuat',
+            'updated' => 'Diubah',
+            'activated' => 'Diaktifkan',
+            'deactivated' => 'Dinonaktifkan',
+            'completed' => 'Diselesaikan',
+            'calculated' => 'Dihitung',
+            'disbursed' => 'Ditransfer',
+            'rejected' => 'Ditolak',
+            'resolved' => 'Diselesaikan (Sengketa)',
+        ];
+        $fieldLabels = [
+            'name' => 'Nama', 'slug' => 'Slug', 'is_active' => 'Status', 'tagline' => 'Tagline', 'description' => 'Deskripsi',
+            'badge' => 'Lencana', 'group' => 'Grup', 'regions' => 'Sentra', 'tags' => 'Tag', 'artisans_count' => 'Jumlah artisan',
+            'unit' => 'Satuan', 'category_id' => 'ID kategori', 'material_id' => 'ID material', 'labor_hourly_rate' => 'Tarif upah per jam',
+            'platform_fee_percent' => 'Biaya platform (%)', 'province' => 'Provinsi', 'min_price' => 'Harga minimum', 'max_price' => 'Harga maksimum',
+            'order_id' => 'ID Pesanan', 'artisan_id' => 'ID Artisan', 'buyer_id' => 'ID Pembeli', 'status' => 'Status',
+            'gross_amount' => 'Harga bruto', 'refund_adjustment' => 'Penyesuaian refund', 'platform_fee_amount' => 'Biaya platform',
+            'net_artisan_amount' => 'Hak bersih artisan', 'amount' => 'Nominal', 'bank_name' => 'Bank',
+            'bank_account_number' => 'No. Rekening', 'bank_account_holder' => 'Pemilik Rekening',
+            'transfer_reference' => 'Ref. Transfer', 'transfer_date' => 'Tanggal Transfer', 'transfer_proof_path' => 'Bukti Transfer',
+            'rejection_reason' => 'Alasan Penolakan', 'reason' => 'Alasan Sengketa', 'ticket_code' => 'Kode Tiket', 'resolution' => 'Keputusan',
+            'refund_amount' => 'Nominal Refund', 'resolution_note' => 'Catatan Keputusan', 'resolution_notes' => 'Catatan Keputusan',
+        ];
+        $moneyKeys = ['min_price', 'max_price', 'labor_hourly_rate', 'gross_amount', 'refund_adjustment', 'platform_fee_amount', 'net_artisan_amount', 'amount', 'refund_amount'];
+        $fmt = function ($k, $v) use ($moneyKeys) {
             if ($k === 'is_active') { return $v ? 'Aktif' : 'Nonaktif'; }
             if ($v === null || $v === '') { return '—'; }
-            if (in_array($k, ['min_price', 'max_price', 'labor_hourly_rate'], true)) { return 'Rp ' . number_format((int) $v, 0, ',', '.'); }
+            if (in_array($k, $moneyKeys, true)) { return 'Rp ' . number_format((int) $v, 0, ',', '.'); }
+            if ($k === 'platform_fee_percent') { return $v . '%'; }
             return is_array($v) ? json_encode($v) : $v;
         };
     @endphp
