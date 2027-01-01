@@ -7,7 +7,6 @@ use App\Models\Artisan;
 use App\Models\Category;
 use App\Models\Material;
 use App\Models\Product;
-use App\Models\ProductImage;
 use App\Models\Region;
 use App\Services\PriceCheckService;
 use Illuminate\Http\Request;
@@ -47,9 +46,13 @@ class ProductController extends Controller
             });
         }
 
-        $products = $query->orderByDesc('updated_at')->orderByDesc('id')->paginate(12)->withQueryString();
+        $products = $query->orderByDesc('updated_at')
+            ->orderByDesc('id')
+            ->paginate(12)
+            ->withQueryString();
 
         $priceChecks = [];
+
         foreach ($products as $product) {
             if ($product->category_id && $product->material_id) {
                 $priceChecks[$product->id] = $priceCheckService->check(
@@ -60,12 +63,20 @@ class ProductController extends Controller
             }
         }
 
-        return view('artisan.products.index', compact('artisan', 'products', 'status', 'search', 'counts', 'priceChecks'));
+        return view('artisan.products.index', compact(
+            'artisan',
+            'products',
+            'status',
+            'search',
+            'counts',
+            'priceChecks'
+        ));
     }
 
     public function create()
     {
         $artisan = $this->currentArtisan();
+
         $product = new Product([
             'region_id' => $artisan->region_id,
             'fair_trade_percent' => 90,
@@ -89,7 +100,10 @@ class ProductController extends Controller
         $artisan = $this->currentArtisan();
         $data = $this->validateProduct($request);
 
-        $region = ! empty($data['region_id']) ? Region::find($data['region_id']) : $artisan->region;
+        $region = ! empty($data['region_id'])
+            ? Region::find($data['region_id'])
+            : $artisan->region;
+
         $origin = $region?->name ?? $artisan->location ?? 'Nusantara';
 
         $product = Product::create([
@@ -103,6 +117,7 @@ class ProductController extends Controller
             'description' => $data['description'],
             'origin' => $origin,
             'price' => (int) $data['price'],
+            'weight_grams' => (int) $data['weight_grams'],
             'stock' => (int) $data['stock'],
             'fair_trade_percent' => (int) ($data['fair_trade_percent'] ?? 90),
             'status' => $data['status'] ?? 'draft',
@@ -126,22 +141,29 @@ class ProductController extends Controller
         $product = $this->findOwnedProduct($id, $artisan)->load('images');
 
         $categories = Category::where(function ($q) use ($product) {
-            $q->where('is_active', true)->orWhere('id', $product->category_id);
+            $q->where('is_active', true)
+                ->orWhere('id', $product->category_id);
         })->orderBy('name')->get();
 
         $materials = Material::where(function ($q) use ($product) {
-            $q->where('is_active', true)->orWhere('id', $product->material_id);
+            $q->where('is_active', true)
+                ->orWhere('id', $product->material_id);
         })->orderBy('name')->get();
 
         $regions = Region::where(function ($q) use ($product) {
             $q->where('is_active', true);
+
             if ($product->region_id) {
                 $q->orWhere('id', $product->region_id);
             }
         })->orderBy('name')->get();
 
         $priceCheck = ($product->category_id && $product->material_id)
-            ? $priceCheckService->check((int) $product->category_id, (int) $product->material_id, (int) $product->price)
+            ? $priceCheckService->check(
+                (int) $product->category_id,
+                (int) $product->material_id,
+                (int) $product->price
+            )
             : null;
 
         return view('artisan.products.form', [
@@ -161,7 +183,10 @@ class ProductController extends Controller
         $product = $this->findOwnedProduct($id, $artisan);
         $data = $this->validateProduct($request, $product);
 
-        $region = ! empty($data['region_id']) ? Region::find($data['region_id']) : $artisan->region;
+        $region = ! empty($data['region_id'])
+            ? Region::find($data['region_id'])
+            : $artisan->region;
+
         $origin = $region?->name ?? $artisan->location ?? $product->origin ?? 'Nusantara';
 
         $product->update([
@@ -172,8 +197,13 @@ class ProductController extends Controller
             'description' => $data['description'],
             'origin' => $origin,
             'price' => (int) $data['price'],
+            'weight_grams' => (int) $data['weight_grams'],
             'stock' => (int) $data['stock'],
-            'fair_trade_percent' => (int) ($data['fair_trade_percent'] ?? $product->fair_trade_percent ?? 90),
+            'fair_trade_percent' => (int) (
+                $data['fair_trade_percent']
+                ?? $product->fair_trade_percent
+                ?? 90
+            ),
         ]);
 
         $this->syncImages($request, $product);
@@ -220,7 +250,12 @@ class ProductController extends Controller
     private function findOwnedProduct(int $id, Artisan $artisan): Product
     {
         $product = Product::findOrFail($id);
-        abort_unless((int) $product->artisan_id === (int) $artisan->id, 403, 'Anda tidak memiliki akses ke produk ini.');
+
+        abort_unless(
+            (int) $product->artisan_id === (int) $artisan->id,
+            403,
+            'Anda tidak memiliki akses ke produk ini.'
+        );
 
         return $product;
     }
@@ -229,6 +264,7 @@ class ProductController extends Controller
     {
         $categoryRule = Rule::exists('categories', 'id')->where(function ($q) use ($product) {
             $q->where('is_active', true);
+
             if ($product?->category_id) {
                 $q->orWhere('id', $product->category_id);
             }
@@ -236,6 +272,7 @@ class ProductController extends Controller
 
         $materialRule = Rule::exists('materials', 'id')->where(function ($q) use ($product) {
             $q->where('is_active', true);
+
             if ($product?->material_id) {
                 $q->orWhere('id', $product->material_id);
             }
@@ -243,6 +280,7 @@ class ProductController extends Controller
 
         $regionRule = Rule::exists('regions', 'id')->where(function ($q) use ($product) {
             $q->where('is_active', true);
+
             if ($product?->region_id) {
                 $q->orWhere('id', $product->region_id);
             }
@@ -255,6 +293,7 @@ class ProductController extends Controller
             'material_id' => ['required', 'integer', $materialRule],
             'region_id' => ['nullable', 'integer', $regionRule],
             'price' => ['required', 'integer', 'min:0', 'max:1000000000'],
+            'weight_grams' => ['required', 'integer', 'min:1', 'max:1000000'],
             'stock' => ['required', 'integer', 'min:0', 'max:65535'],
             'fair_trade_percent' => ['nullable', 'integer', 'min:0', 'max:100'],
             'status' => ['nullable', Rule::in(['draft', 'published'])],
@@ -270,6 +309,7 @@ class ProductController extends Controller
             'material_id' => 'Material',
             'region_id' => 'Wilayah asal',
             'price' => 'Harga jual',
+            'weight_grams' => 'Berat produk (gram)',
             'stock' => 'Jumlah stok',
             'fair_trade_percent' => 'Persentase hak perajin',
             'photos' => 'Foto produk',
@@ -280,25 +320,32 @@ class ProductController extends Controller
     private function syncImages(Request $request, Product $product): void
     {
         $removeIds = $request->input('remove_images', []);
+
         if (is_array($removeIds) && count($removeIds) > 0) {
             $toDelete = $product->images()->whereIn('id', $removeIds)->get();
+
             foreach ($toDelete as $img) {
                 $relative = ltrim(Str::after($img->path, '/storage/'), '/');
+
                 if ($relative !== '') {
                     Storage::disk('public')->delete($relative);
                 }
+
                 $img->delete();
             }
         }
 
         $nextOrder = (int) ($product->images()->max('sort_order') ?? 0);
+
         if ($request->hasFile('photos')) {
             foreach ($request->file('photos') as $file) {
                 if (! $file || ! $file->isValid()) {
                     continue;
                 }
+
                 $stored = $file->store('products', 'public');
                 $nextOrder++;
+
                 $product->images()->create([
                     'path' => '/storage/' . $stored,
                     'sort_order' => $nextOrder,
@@ -308,12 +355,14 @@ class ProductController extends Controller
         }
 
         $images = $product->images()->get();
+
         if ($images->isEmpty()) {
             $product->update(['image' => null]);
             return;
         }
 
         $requestedPrimaryId = $request->input('primary_image_id');
+
         $primary = $requestedPrimaryId
             ? $images->firstWhere('id', (int) $requestedPrimaryId)
             : $images->firstWhere('is_primary', true);

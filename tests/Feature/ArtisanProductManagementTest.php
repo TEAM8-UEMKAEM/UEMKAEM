@@ -89,6 +89,7 @@ class ArtisanProductManagementTest extends TestCase
             $table->string('artisan_name');
             $table->string('origin');
             $table->unsignedInteger('price');
+            $table->unsignedInteger('weight_grams')->nullable();
             $table->unsignedTinyInteger('fair_trade_percent')->default(90);
             $table->unsignedSmallInteger('stock')->default(0);
             $table->string('image')->nullable();
@@ -142,6 +143,7 @@ class ArtisanProductManagementTest extends TestCase
     private function createVerifiedArtisan(string $name = 'Mama Maria'): array
     {
         $user = User::factory()->create();
+
         $region = Region::create([
             'name' => 'Sumba Timur ' . uniqid(),
             'slug' => 'sumba-timur-' . uniqid(),
@@ -190,12 +192,17 @@ class ArtisanProductManagementTest extends TestCase
 
     public function test_guest_and_unverified_users_cannot_access_artisan_portal(): void
     {
-        $this->get(route('artisan.products.index'))->assertRedirect('/login');
+        $this->get(route('artisan.products.index'))
+            ->assertRedirect('/login');
 
         $regularUser = User::factory()->create();
-        $this->actingAs($regularUser)->get(route('artisan.products.index'))->assertForbidden();
+
+        $this->actingAs($regularUser)
+            ->get(route('artisan.products.index'))
+            ->assertForbidden();
 
         $unverifiedUser = User::factory()->create();
+
         Artisan::create([
             'user_id' => $unverifiedUser->id,
             'name' => 'Belum Terverifikasi',
@@ -204,8 +211,13 @@ class ArtisanProductManagementTest extends TestCase
             'verification_status' => 'pending',
         ]);
 
-        $this->actingAs($unverifiedUser)->get(route('artisan.products.index'))->assertForbidden();
-        $this->actingAs($unverifiedUser)->post(route('artisan.products.store'), [])->assertForbidden();
+        $this->actingAs($unverifiedUser)
+            ->get(route('artisan.products.index'))
+            ->assertForbidden();
+
+        $this->actingAs($unverifiedUser)
+            ->post(route('artisan.products.store'), [])
+            ->assertForbidden();
     }
 
     public function test_verified_artisan_can_create_product_with_category_and_material(): void
@@ -213,7 +225,9 @@ class ArtisanProductManagementTest extends TestCase
         [$user, $artisan, $region] = $this->createVerifiedArtisan();
         [$category, $material] = $this->seedCatalogMaster();
 
-        $this->actingAs($user)->get(route('artisan.products.create'))->assertOk();
+        $this->actingAs($user)
+            ->get(route('artisan.products.create'))
+            ->assertOk();
 
         $response = $this->actingAs($user)->post(route('artisan.products.store'), [
             'name' => 'Kain Tenun Sumba Klasik',
@@ -222,6 +236,7 @@ class ArtisanProductManagementTest extends TestCase
             'material_id' => $material->id,
             'region_id' => $region->id,
             'price' => 220000,
+            'weight_grams' => 750,
             'stock' => 5,
             'fair_trade_percent' => 90,
             'status' => 'draft',
@@ -237,6 +252,7 @@ class ArtisanProductManagementTest extends TestCase
             'material_id' => $material->id,
             'name' => 'Kain Tenun Sumba Klasik',
             'price' => 220000,
+            'weight_grams' => 750,
             'stock' => 5,
             'status' => 'draft',
         ]);
@@ -245,11 +261,13 @@ class ArtisanProductManagementTest extends TestCase
     public function test_creating_product_rejects_inactive_category_or_material(): void
     {
         [$user] = $this->createVerifiedArtisan();
+
         $inactiveCategory = Category::create([
             'name' => 'Kategori Nonaktif',
             'slug' => 'kategori-nonaktif',
             'is_active' => false,
         ]);
+
         $inactiveMaterial = Material::create([
             'name' => 'Material Nonaktif',
             'slug' => 'material-nonaktif',
@@ -262,6 +280,7 @@ class ArtisanProductManagementTest extends TestCase
             'category_id' => $inactiveCategory->id,
             'material_id' => $inactiveMaterial->id,
             'price' => 200000,
+            'weight_grams' => 500,
             'stock' => 2,
         ])->assertSessionHasErrors(['category_id', 'material_id']);
     }
@@ -273,7 +292,10 @@ class ArtisanProductManagementTest extends TestCase
         [$user, $artisan, $region] = $this->createVerifiedArtisan();
         [$category, $material] = $this->seedCatalogMaster();
 
-        $tinyPng = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+        $tinyPng = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='
+        );
+
         $photo1 = UploadedFile::fake()->createWithContent('kain-1.png', $tinyPng);
         $photo2 = UploadedFile::fake()->createWithContent('kain-2.png', $tinyPng);
 
@@ -284,21 +306,25 @@ class ArtisanProductManagementTest extends TestCase
             'material_id' => $material->id,
             'region_id' => $region->id,
             'price' => 200000,
+            'weight_grams' => 500,
             'stock' => 12,
             'photos' => [$photo1, $photo2],
         ])->assertRedirect(route('artisan.products.index'));
 
         $product = Product::where('name', 'Selendang Ikat')->firstOrFail();
+
         $this->assertSame(12, $product->stock);
+        $this->assertSame(500, $product->weight_grams);
         $this->assertCount(2, $product->images);
         $this->assertNotNull($product->image);
 
         $firstImage = $product->images->first();
         $secondImage = $product->images->last();
+
         $this->assertTrue($firstImage->is_primary);
         $this->assertSame($firstImage->path, $product->image);
 
-        // Update stock, switch primary image, and remove first image
+        // Update stock, switch primary image, and remove first image.
         $this->actingAs($user)->put(route('artisan.products.update', $product->id), [
             'name' => 'Selendang Ikat',
             'description' => 'Selendang tenun tangan.',
@@ -306,13 +332,16 @@ class ArtisanProductManagementTest extends TestCase
             'material_id' => $material->id,
             'region_id' => $region->id,
             'price' => 200000,
+            'weight_grams' => 500,
             'stock' => 7,
             'primary_image_id' => $secondImage->id,
             'remove_images' => [$firstImage->id],
         ])->assertRedirect(route('artisan.products.edit', $product->id));
 
         $product->refresh();
+
         $this->assertSame(7, $product->stock);
+        $this->assertSame(500, $product->weight_grams);
         $this->assertSame(1, ProductImage::where('product_id', $product->id)->count());
         $this->assertSame($secondImage->path, $product->image);
     }
@@ -320,9 +349,9 @@ class ArtisanProductManagementTest extends TestCase
     public function test_artisan_receives_fair_price_warning_when_outside_range(): void
     {
         [$user, $artisan, $region] = $this->createVerifiedArtisan();
-        [$category, $material] = $this->seedCatalogMaster(); // min 150000, max 300000
+        [$category, $material] = $this->seedCatalogMaster();
 
-        // Below minimum
+        // Below minimum.
         $resLow = $this->actingAs($user)->post(route('artisan.products.store'), [
             'name' => 'Kain Harga Rendah',
             'description' => 'Produk di bawah batas minimum.',
@@ -330,15 +359,22 @@ class ArtisanProductManagementTest extends TestCase
             'material_id' => $material->id,
             'region_id' => $region->id,
             'price' => 100000,
+            'weight_grams' => 650,
             'stock' => 3,
         ]);
 
         $resLow->assertRedirect(route('artisan.products.index'));
         $resLow->assertSessionHas('warning');
-        $this->assertDatabaseHas('products', ['name' => 'Kain Harga Rendah', 'price' => 100000]);
 
-        // Above maximum
+        $this->assertDatabaseHas('products', [
+            'name' => 'Kain Harga Rendah',
+            'price' => 100000,
+            'weight_grams' => 650,
+        ]);
+
+        // Above maximum.
         $product = Product::where('name', 'Kain Harga Rendah')->firstOrFail();
+
         $resHigh = $this->actingAs($user)->put(route('artisan.products.update', $product->id), [
             'name' => 'Kain Harga Tinggi',
             'description' => 'Produk di atas batas maksimum.',
@@ -346,12 +382,18 @@ class ArtisanProductManagementTest extends TestCase
             'material_id' => $material->id,
             'region_id' => $region->id,
             'price' => 500000,
+            'weight_grams' => 650,
             'stock' => 3,
         ]);
 
         $resHigh->assertRedirect(route('artisan.products.edit', $product->id));
         $resHigh->assertSessionHas('warning');
-        $this->assertDatabaseHas('products', ['id' => $product->id, 'price' => 500000]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'price' => 500000,
+            'weight_grams' => 650,
+        ]);
     }
 
     public function test_artisan_can_edit_publish_unpublish_and_archive_own_products(): void
@@ -371,32 +413,53 @@ class ArtisanProductManagementTest extends TestCase
             'description' => 'Tas anyaman tradisional.',
             'origin' => $region->name,
             'price' => 200000,
+            'weight_grams' => 800,
             'stock' => 4,
             'status' => 'draft',
         ]);
 
-        // Draft is hidden from buyer detail
+        // Draft is hidden from buyer detail.
         $this->get('/products/' . $product->slug)->assertNotFound();
 
-        // Publish -> visible in buyer detail
-        $this->actingAs($user)->patch(route('artisan.products.publish', $product->id))->assertRedirect();
+        // Publish -> visible in buyer detail.
+        $this->actingAs($user)
+            ->patch(route('artisan.products.publish', $product->id))
+            ->assertRedirect();
+
         $this->assertSame('published', $product->fresh()->status);
         $this->get('/products/' . $product->slug)->assertOk();
 
-        // Unpublish -> back to draft, hidden from buyer detail
-        $this->actingAs($user)->patch(route('artisan.products.unpublish', $product->id))->assertRedirect();
+        // Unpublish -> back to draft, hidden from buyer detail.
+        $this->actingAs($user)
+            ->patch(route('artisan.products.unpublish', $product->id))
+            ->assertRedirect();
+
         $this->assertSame('draft', $product->fresh()->status);
         $this->get('/products/' . $product->slug)->assertNotFound();
 
-        // Archive -> archived, hidden from buyer detail
-        $this->actingAs($user)->patch(route('artisan.products.archive', $product->id))->assertRedirect();
+        // Archive -> archived, hidden from buyer detail.
+        $this->actingAs($user)
+            ->patch(route('artisan.products.archive', $product->id))
+            ->assertRedirect();
+
         $this->assertSame('archived', $product->fresh()->status);
         $this->get('/products/' . $product->slug)->assertNotFound();
 
-        // Other artisan cannot modify or change status
-        $this->actingAs($otherUser)->get(route('artisan.products.edit', $product->id))->assertForbidden();
-        $this->actingAs($otherUser)->patch(route('artisan.products.publish', $product->id))->assertForbidden();
-        $this->actingAs($otherUser)->patch(route('artisan.products.unpublish', $product->id))->assertForbidden();
-        $this->actingAs($otherUser)->patch(route('artisan.products.archive', $product->id))->assertForbidden();
+        // Other artisan cannot modify or change status.
+        $this->actingAs($otherUser)
+            ->get(route('artisan.products.edit', $product->id))
+            ->assertForbidden();
+
+        $this->actingAs($otherUser)
+            ->patch(route('artisan.products.publish', $product->id))
+            ->assertForbidden();
+
+        $this->actingAs($otherUser)
+            ->patch(route('artisan.products.unpublish', $product->id))
+            ->assertForbidden();
+
+        $this->actingAs($otherUser)
+            ->patch(route('artisan.products.archive', $product->id))
+            ->assertForbidden();
     }
 }
